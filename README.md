@@ -2,7 +2,9 @@
 
 バイオメカニクスの課題PDFに作図・記入し、提出用PDFを保存する学生向けWebアプリです。
 
-配布・確認用URL：[Biomech Sketchを開く](https://biomech-sketch.earlyjewel8.chatgpt.site)
+## 配布用URL
+
+[https://biomech-sketch.earlyjewel8.chatgpt.site/](https://biomech-sketch.earlyjewel8.chatgpt.site/)
 
 新規サイトは非公開です。学生へ配布する前に、公開範囲と実際の利用端末での動作を確認してください。
 
