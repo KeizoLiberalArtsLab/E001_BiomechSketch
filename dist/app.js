@@ -1,7 +1,7 @@
-import {installPinchZoom} from './pinch-zoom.js?v=20261201-pinch';
+import {installPinchZoom,installBrowserPinchGuard} from './pinch-zoom.js?v=20261201-mobile-pinch';
 import * as pdfjs from './vendor/pdfjs-dist/build/pdf.mjs';
-import {drawObject,bounds,translate,hit,validateAnnotation,resizeFromCorner,unrotatedBounds,toWorld,objectCenter,rotateObject,flattenLineRotation} from './drawing.js?v=20261201-pinch';
-import {exportAnnotatedPDF} from './pdf-export.js?v=20261201-pinch';
+import {drawObject,bounds,translate,hit,validateAnnotation,resizeFromCorner,unrotatedBounds,toWorld,objectCenter,rotateObject,flattenLineRotation} from './drawing.js?v=20261201-mobile-pinch';
+import {exportAnnotatedPDF} from './pdf-export.js?v=20261201-mobile-pinch';
 pdfjs.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs-dist/build/pdf.worker.mjs',import.meta.url).href;
 const $=id=>document.getElementById(id),ink=$('inkCanvas'),ctx=ink.getContext('2d');
 const state={bytes:null,pdf:null,name:'',page:0,annotations:[],tool:'select',color:'#d33d46',width:2.5,dashed:false,fontSize:14,textWidth:180,clockwise:true,sweep:180,rotation:0,selected:null,zoom:1,autoFit:true,view:null,rendering:false,busy:false,gesture:null,draft:null,history:[],historyIndex:0,saved:''};
@@ -106,6 +106,7 @@ function editText(o,p){
  paint();update();editor.focus();if(o)editor.setSelectionRange(editor.value.length,editor.value.length);
 }
 
+installBrowserPinchGuard(document,$('canvasArea'));
 installPinchZoom({area:$('canvasArea'),paper:$('paper'),getZoom:()=>state.zoom,
  canZoom:()=>!!state.pdf&&!state.busy&&!state.rendering,
  beforeZoom:()=>{

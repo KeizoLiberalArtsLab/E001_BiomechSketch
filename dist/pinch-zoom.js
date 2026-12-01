@@ -45,3 +45,17 @@ export function installPinchZoom({area,paper,getZoom,canZoom,beforeZoom,previewZ
   clearTimeout(timer);timer=setTimeout(settle,180);
  },{passive:false});
 }
+
+// Prevent native viewport pinch so the toolbar stays at its normal size.
+// The PDF's pointer handlers still receive the gesture and zoom only the paper.
+export function installBrowserPinchGuard(root,area){
+ const preventPinch=e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault();};
+ root.addEventListener('touchstart',preventPinch,{capture:true,passive:false});
+ root.addEventListener('touchmove',preventPinch,{capture:true,passive:false});
+ for(const type of ['gesturestart','gesturechange'])root.addEventListener(type,e=>{
+  if(e.cancelable)e.preventDefault();
+ },{capture:true,passive:false});
+ root.addEventListener('wheel',e=>{
+  if(e.ctrlKey&&!area.contains(e.target)&&e.cancelable)e.preventDefault();
+ },{capture:true,passive:false});
+}

@@ -2,4 +2,4 @@
 
 .inline-text{position:absolute;z-index:3;box-sizing:content-box;min-height:0;min-width:0;max-width:none;padding:0;margin:0;border:1px dashed #147d75;border-radius:0;background:#ffffffd9;box-shadow:0 0 0 3px #147d7510;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;font-family:sans-serif;outline:none;cursor:text}
 
-.paper{touch-action:none}.canvas-area{touch-action:pan-x pan-y}
+html{touch-action:pan-x pan-y}.paper,.canvas-area{touch-action:none}

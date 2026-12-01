@@ -2,7 +2,7 @@
 
 .inline-text{position:absolute;z-index:3;box-sizing:content-box;min-height:0;min-width:0;max-width:none;padding:0;margin:0;border:1px dashed #147d75;border-radius:0;background:#ffffffd9;box-shadow:0 0 0 3px #147d7510;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;font-family:sans-serif;outline:none;cursor:text}
 
-.paper{touch-action:none}.canvas-area{touch-action:pan-x pan-y}
+html{touch-action:pan-x pan-y}.paper,.canvas-area{touch-action:none}
 </style><script>!function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t=t||self).PDFLib={})}(this,(function(t){"use strict";
 /*! *****************************************************************************
     Copyright (c) Microsoft Corporation. All rights reserved.
@@ -48,7 +48,7 @@
 <footer class="statusbar"><span id="toolHint">課題PDFを選択してください。元のPDFは変更されません。</span><div class="page-nav"><button id="prevPage" aria-label="前のページ" disabled>‹</button><span id="pageLabel">— / —</span><button id="nextPage" aria-label="次のページ" disabled>›</button></div><span id="saveStatus">端末内で編集</span></footer></main></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <input id="pdfInput" type="file" accept="application/pdf,.pdf" hidden><input id="projectInput" type="file" accept=".json,.biomech.json" hidden>
-<dialog id="helpDialog"><div class="dialog-heading"><h2>使い方</h2><button id="closeHelp" class="icon-button" aria-label="使い方を閉じる">×</button></div><ol><li><strong>課題PDFを開く。</strong>配布されたPDFを選びます。</li><li><strong>ツールを選んで作図。</strong>力の矢印は始点から終点へドラッグ。モーメントは中心から外へドラッグして半径を決めます。</li><li><strong>選択して調整。</strong>書き込みをクリックして選び、四隅の四角いハンドルで縦横比を保って拡大縮小できます。上の丸いハンドルで回転できます（Shiftで15°刻み）。内側のドラッグで移動、色変更・複製・削除もできます。直線・矢印の丸い端点も動かせます。</li><li><strong>文字を配置。</strong>文字ツールで用紙をクリックし、その場所に直接入力します。Enterで改行、外側をクリックまたはCtrl/⌘ Enterで確定、Escでキャンセル。文字のダブルクリックで再編集できます。</li><li><strong>用紙の拡大・縮小。</strong>用紙上を2本指でピンチします。パソコンのトラックパッドでも操作できます（表示倍率20〜300%）。用紙の表示倍率だけを変更し、保存するPDFのサイズは変わりません。</li><li><strong>提出用PDFを保存。</strong>全ページの書き込みを含むPDFが保存されます。保存したPDFを開いて確認し、授業で指定された提出先へ送ってください。</li></ol><div class="help-note"><strong>途中で続きを編集するには</strong><p>「編集データを保存」で専用ファイルを保存し、次回「編集データを開く」で再開します。編集データは提出用PDFとは別のファイルです。自動保存は行いません。</p></div><p class="muted">線の太さ・文字サイズはPDF上の大きさです。提出用PDFでは日本語を含む書き込みを画像として重ね、見た目を保ちます。元のPDFの図・文字は保持します。PDF内の既存の図や文字は消せません。</p></dialog>
+<dialog id="helpDialog"><div class="dialog-heading"><h2>使い方</h2><button id="closeHelp" class="icon-button" aria-label="使い方を閉じる">×</button></div><ol><li><strong>課題PDFを開く。</strong>配布されたPDFを選びます。</li><li><strong>ツールを選んで作図。</strong>力の矢印は始点から終点へドラッグ。モーメントは中心から外へドラッグして半径を決めます。</li><li><strong>選択して調整。</strong>書き込みをクリックして選び、四隅の四角いハンドルで縦横比を保って拡大縮小できます。上の丸いハンドルで回転できます（Shiftで15°刻み）。内側のドラッグで移動、色変更・複製・削除もできます。直線・矢印の丸い端点も動かせます。</li><li><strong>文字を配置。</strong>文字ツールで用紙をクリックし、その場所に直接入力します。Enterで改行、外側をクリックまたはCtrl/⌘ Enterで確定、Escでキャンセル。文字のダブルクリックで再編集できます。</li><li><strong>用紙の拡大・縮小。</strong>スマートフォンではPDF表示領域を2本指でピンチします。PDFと書き込みだけが拡大・縮小され、描画メニューの大きさは変わりません。パソコンのトラックパッドでも操作できます（表示倍率20〜300%）。用紙の表示倍率だけを変更し、保存するPDFのサイズは変わりません。</li><li><strong>提出用PDFを保存。</strong>全ページの書き込みを含むPDFが保存されます。保存したPDFを開いて確認し、授業で指定された提出先へ送ってください。</li></ol><div class="help-note"><strong>途中で続きを編集するには</strong><p>「編集データを保存」で専用ファイルを保存し、次回「編集データを開く」で再開します。編集データは提出用PDFとは別のファイルです。自動保存は行いません。</p></div><p class="muted">線の太さ・文字サイズはPDF上の大きさです。提出用PDFでは日本語を含む書き込みを画像として重ね、見た目を保ちます。元のPDFの図・文字は保持します。PDF内の既存の図や文字は消せません。</p></dialog>
 <dialog id="confirmDialog"><h2 id="confirmTitle">確認</h2><p id="confirmMessage"></p><div class="dialog-actions"><button id="confirmNo" class="button secondary">キャンセル</button><button id="confirmYes" class="button primary">続ける</button></div></dialog>
 <script type="module">(async()=>{
 const pdfjs=await(async()=>{/**
@@ -26585,6 +26585,20 @@ function installPinchZoom({area,paper,getZoom,canZoom,beforeZoom,previewZoom,fin
  },{passive:false});
 }
 
+// Prevent native viewport pinch so the toolbar stays at its normal size.
+// The PDF's pointer handlers still receive the gesture and zoom only the paper.
+function installBrowserPinchGuard(root,area){
+ const preventPinch=e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault();};
+ root.addEventListener('touchstart',preventPinch,{capture:true,passive:false});
+ root.addEventListener('touchmove',preventPinch,{capture:true,passive:false});
+ for(const type of ['gesturestart','gesturechange'])root.addEventListener(type,e=>{
+  if(e.cancelable)e.preventDefault();
+ },{capture:true,passive:false});
+ root.addEventListener('wheel',e=>{
+  if(e.ctrlKey&&!area.contains(e.target)&&e.cancelable)e.preventDefault();
+ },{capture:true,passive:false});
+}
+
 const $=id=>document.getElementById(id),ink=$('inkCanvas'),ctx=ink.getContext('2d');
 const state={bytes:null,pdf:null,name:'',page:0,annotations:[],tool:'select',color:'#d33d46',width:2.5,dashed:false,fontSize:14,textWidth:180,clockwise:true,sweep:180,rotation:0,selected:null,zoom:1,autoFit:true,view:null,rendering:false,busy:false,gesture:null,draft:null,history:[],historyIndex:0,saved:''};
 let renderTask=null,renderToken=0,toastTimer=null,textTarget=null,inlineEditor=null;
@@ -26688,6 +26702,7 @@ function editText(o,p){
  paint();update();editor.focus();if(o)editor.setSelectionRange(editor.value.length,editor.value.length);
 }
 
+installBrowserPinchGuard(document,$('canvasArea'));
 installPinchZoom({area:$('canvasArea'),paper:$('paper'),getZoom:()=>state.zoom,
  canZoom:()=>!!state.pdf&&!state.busy&&!state.rendering,
  beforeZoom:()=>{
