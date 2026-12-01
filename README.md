@@ -6,6 +6,8 @@
 
 `standalone/Biomech_Sketch_Standalone.html` をChromeまたはEdgeで直接開いてください。Windows・Mac共通で、インストールやローカルサーバー、インターネット接続は不要です。PDF表示・編集・保存に必要なライブラリとPDF資産をHTML内に埋め込んでいます。PDFと編集内容は端末内で処理します。
 
+用紙上の2本指ピンチ、またはトラックパッドのピンチで表示倍率を20〜300%に変更できます。保存するPDFの用紙サイズは変わりません。実機でのピンチ操作は未確認です。
+
 編集を続ける場合は編集データを保存し、次回読み込んでください。提出には「提出用PDFを保存」を使います。
 
 再生成：`python3 scripts/build_standalone.py . standalone`

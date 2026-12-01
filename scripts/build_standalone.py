@@ -25,7 +25,7 @@ app=app.replace('isEvalSupported:false','isEvalSupported:false,useWorkerFetch:fa
 eraser='data:image/svg+xml;base64,'+base64.b64encode((d/'eraser-cursor.svg').read_bytes()).decode()
 app=app.replace('./eraser-cursor.svg',eraser)
 parts=[]
-for f in ['drawing.js','pdf-export.js']:
+for f in ['drawing.js','pdf-export.js','pinch-zoom.js']:
  s=read(f);s=re.sub(r'^import .*\n','',s,flags=re.M);s=re.sub(r'\bexport (?=(?:async )?(?:function|const|class))','',s);parts.append(s)
 js='(async()=>{\nconst pdfjs=await(async()=>{'+pdf+'\n})();\n'+bootstrap+'\n'+'\n'.join(parts)+'\n'+app+'\n})().catch(e=>{console.error(e);alert("起動できませんでした。最新版のChromeまたはEdgeで開いてください。\\n"+e.message)});'
 html=read('index.html');html=re.sub(r'<link rel="stylesheet"[^>]+>','<style>'+read('style.css')+'</style>',html)
