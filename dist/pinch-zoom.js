@@ -1,61 +1,67 @@
-// Zoom the document, leaving browser controls and saved PDF coordinates unchanged.
-export function installPinchZoom({area,paper,getZoom,canZoom,beforeZoom,previewZoom,finishZoom}){
- const points=new Map();let pinch=null,swallow=false,timer=null,dirty=false;
+// Document-only zoom. Touch Events cover iOS Safari; wheel and GestureEvents
+// cover desktop trackpads. Native viewport zoom is cancelled before any guard.
+export function installPinchZoom({area,paper,root=area,getZoom,canZoom,beforeZoom,previewZoom,finishZoom}){
+ let touch=null,swallow=false,safari=null,timer=null,dirty=false;
  const clamp=z=>Math.max(.2,Math.min(3,z));
+ const cancel=e=>{if(e.cancelable!==false)e.preventDefault();};
  function settle(){clearTimeout(timer);timer=null;if(dirty){dirty=false;finishZoom();}}
- function zoomAt(z,clientX,clientY,anchor=null){
-  const old=getZoom(),rect=paper.getBoundingClientRect();
-  const p=anchor||{x:(clientX-rect.left)/old,y:(clientY-rect.top)/old};
+ function begin(){clearTimeout(timer);beforeZoom();}
+ function zoomAt(z,x,y,anchor=null){
+  const rect=paper.getBoundingClientRect(),old=getZoom();
+  const p=anchor||{x:(x-rect.left)/old,y:(y-rect.top)/old};
   z=clamp(z);previewZoom(z);const next=paper.getBoundingClientRect();
-  area.scrollLeft+=next.left+p.x*z-clientX;area.scrollTop+=next.top+p.y*z-clientY;
-  dirty=true;
+  area.scrollLeft+=next.left+p.x*z-x;area.scrollTop+=next.top+p.y*z-y;dirty=true;
  }
- function start(){
-  const entries=[...points.entries()].slice(0,2),[a,b]=entries.map(e=>e[1]);
-  const distance=Math.hypot(a.x-b.x,a.y-b.y);if(distance<1)return;
-  clearTimeout(timer);beforeZoom();const rect=paper.getBoundingClientRect(),z=getZoom();
-  pinch={ids:entries.map(e=>e[0]),distance,zoom:z,anchor:{x:((a.x+b.x)/2-rect.left)/z,y:((a.y+b.y)/2-rect.top)/z}};swallow=true;
+ const pair=touches=>Array.from(touches).slice(0,2);
+ const distance=([a,b])=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+ const center=([a,b])=>({x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2});
+ function startTouch(e){
+  if(e.touches.length<2||!canZoom())return;
+  cancel(e);if(touch)return;
+  const pts=pair(e.touches),d=distance(pts);if(d<1)return;
+  begin();const c=center(pts),rect=paper.getBoundingClientRect(),z=getZoom();
+  touch={ids:pts.map(p=>p.identifier),distance:d,zoom:z,anchor:{x:(c.x-rect.left)/z,y:(c.y-rect.top)/z}};swallow=true;
  }
- area.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='touch'||!canZoom())return;
-  points.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(points.size===2&&!pinch)start();
-  if(swallow){e.preventDefault();e.stopPropagation();area.setPointerCapture(e.pointerId);}
- },{capture:true});
- area.addEventListener('pointermove',e=>{
-  if(!points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(!swallow)return;e.preventDefault();e.stopPropagation();if(!pinch)return;
-  const [a,b]=pinch.ids.map(id=>points.get(id));if(!a||!b)return;
-  zoomAt(pinch.zoom*Math.hypot(a.x-b.x,a.y-b.y)/pinch.distance,(a.x+b.x)/2,(a.y+b.y)/2,pinch.anchor);
- },{capture:true});
- function end(e){
-  if(!points.has(e.pointerId))return;points.delete(e.pointerId);
-  if(!swallow)return;e.preventDefault();e.stopPropagation();
-  try{area.releasePointerCapture(e.pointerId);}catch{}
-  if(pinch?.ids.includes(e.pointerId)){pinch=null;settle();}
-  if(!points.size)swallow=false;
- }
- area.addEventListener('pointerup',end,{capture:true});area.addEventListener('pointercancel',end,{capture:true});
- area.addEventListener('wheel',e=>{
-  // Chromium delivers trackpad pinch gestures as Ctrl+wheel.
-  if(!e.ctrlKey||!canZoom()||points.size)return;
-  e.preventDefault();if(!dirty)beforeZoom();
-  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?area.clientHeight:1);
-  zoomAt(getZoom()*Math.exp(-Math.max(-100,Math.min(100,delta))*.01),e.clientX,e.clientY);
-  clearTimeout(timer);timer=setTimeout(settle,180);
- },{passive:false});
-}
-
-// Prevent native viewport pinch so the toolbar stays at its normal size.
-// The PDF's pointer handlers still receive the gesture and zoom only the paper.
-export function installBrowserPinchGuard(root,area){
- const preventPinch=e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault();};
- root.addEventListener('touchstart',preventPinch,{capture:true,passive:false});
- root.addEventListener('touchmove',preventPinch,{capture:true,passive:false});
- for(const type of ['gesturestart','gesturechange'])root.addEventListener(type,e=>{
-  if(e.cancelable)e.preventDefault();
+ area.addEventListener('touchstart',startTouch,{capture:true,passive:false});
+ root.addEventListener('touchmove',e=>{
+  if(!touch)return;cancel(e);
+  const pts=touch.ids.map(id=>Array.from(e.touches).find(p=>p.identifier===id));
+  if(pts.some(p=>!p))return;const c=center(pts);
+  zoomAt(touch.zoom*distance(pts)/touch.distance,c.x,c.y,touch.anchor);
  },{capture:true,passive:false});
+ function endTouch(e){
+  if(touch&&!touch.ids.every(id=>Array.from(e.touches).some(p=>p.identifier===id))){cancel(e);touch=null;settle();}
+  if(!e.touches.length)swallow=false;
+ }
+ root.addEventListener('touchend',endTouch,{capture:true,passive:false});
+ root.addEventListener('touchcancel',endTouch,{capture:true,passive:false});
+ // Keep remaining fingers from editing an object after the two-finger gesture.
+ for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])area.addEventListener(type,e=>{
+  if(swallow&&e.pointerType==='touch'){cancel(e);e.stopPropagation();}
+ },{capture:true});
+ function focal(e){
+  if(area.contains?.(e.target)&&Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))return{x:e.clientX,y:e.clientY};
+  const r=area.getBoundingClientRect();return{x:r.left+area.clientWidth/2,y:r.top+area.clientHeight/2};
+ }
  root.addEventListener('wheel',e=>{
-  if(e.ctrlKey&&!area.contains(e.target)&&e.cancelable)e.preventDefault();
+  if(!e.ctrlKey)return;cancel(e);
+  if(!canZoom()||touch||safari)return;
+  if(!dirty)begin();const c=focal(e),delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?area.clientHeight:1);
+  zoomAt(getZoom()*Math.exp(-Math.max(-100,Math.min(100,delta))*.01),c.x,c.y);
+  clearTimeout(timer);timer=setTimeout(settle,180);
  },{capture:true,passive:false});
+ root.addEventListener('gesturestart',e=>{
+  cancel(e);if(touch||swallow||!canZoom())return;begin();
+  const c=focal(e),r=paper.getBoundingClientRect(),z=getZoom();
+  safari={zoom:z,scale:e.scale||1,point:c,anchor:{x:(c.x-r.left)/z,y:(c.y-r.top)/z}};
+ },{capture:true,passive:false});
+ root.addEventListener('gesturechange',e=>{
+  cancel(e);if(!safari||touch)return;
+  zoomAt(safari.zoom*e.scale/safari.scale,safari.point.x,safari.point.y,safari.anchor);
+ },{capture:true,passive:false});
+ root.addEventListener('gestureend',e=>{cancel(e);if(safari){safari=null;settle();}},{capture:true,passive:false});
+}
+export function installBrowserPinchGuard(root){
+ // Single-finger scrolling and toolbar actions stay available.
+ root.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault();},{capture:true,passive:false});
 }
