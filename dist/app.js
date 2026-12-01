@@ -1,7 +1,7 @@
-import {installPinchZoom,installBrowserPinchGuard} from './pinch-zoom.js?v=20261201-welcome-mobile';
+import {installPinchZoom,installBrowserPinchGuard} from './pinch-zoom.js?v=20261201-tool-labels';
 import * as pdfjs from './vendor/pdfjs-dist/build/pdf.mjs';
-import {drawObject,bounds,translate,hit,validateAnnotation,resizeFromCorner,unrotatedBounds,toWorld,objectCenter,rotateObject,flattenLineRotation} from './drawing.js?v=20261201-welcome-mobile';
-import {exportAnnotatedPDF} from './pdf-export.js?v=20261201-welcome-mobile';
+import {drawObject,bounds,translate,hit,validateAnnotation,resizeFromCorner,unrotatedBounds,toWorld,objectCenter,rotateObject,flattenLineRotation} from './drawing.js?v=20261201-tool-labels';
+import {exportAnnotatedPDF} from './pdf-export.js?v=20261201-tool-labels';
 pdfjs.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs-dist/build/pdf.worker.mjs',import.meta.url).href;
 const $=id=>document.getElementById(id),ink=$('inkCanvas'),ctx=ink.getContext('2d');
 const state={bytes:null,pdf:null,name:'',page:0,annotations:[],tool:'select',color:'#d33d46',width:2.5,dashed:false,fontSize:14,textWidth:180,clockwise:true,sweep:180,rotation:0,selected:null,zoom:1,autoFit:true,view:null,rendering:false,busy:false,gesture:null,draft:null,history:[],historyIndex:0,saved:''};
@@ -202,3 +202,17 @@ window.addEventListener('keydown',event=>{
  if(selected()&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();const step=event.shiftKey?10:1,dx=event.key==='ArrowLeft'?-step:event.key==='ArrowRight'?step:0,dy=event.key==='ArrowUp'?-step:event.key==='ArrowDown'?step:0;const i=annotations().findIndex(o=>o.id===state.selected);annotations()[i]=translate(selected(),dx,dy);pushHistory();paint();}
 });
 update();
+
+// Compact tool labels leave more room for the PDF on narrow screens.
+function setToolLabelsHidden(hidden){
+ document.body.classList.toggle('tool-labels-hidden',hidden);
+ $('toggleToolLabels').textContent=hidden?'説明を表示':'説明を隠す';
+ $('toggleToolLabels').setAttribute('aria-pressed',String(hidden));
+ document.body.classList.remove('tool-settings-open');$('toggleToolSettings').setAttribute('aria-expanded','false');
+ try{localStorage.setItem('biomech-hide-tool-labels',String(hidden));}catch{}
+}
+$('toggleToolLabels').onclick=()=>setToolLabelsHidden(!document.body.classList.contains('tool-labels-hidden'));
+$('toggleToolSettings').onclick=()=>{
+ const open=document.body.classList.toggle('tool-settings-open');$('toggleToolSettings').setAttribute('aria-expanded',String(open));
+};
+try{if(localStorage.getItem('biomech-hide-tool-labels')==='true')setToolLabelsHidden(true);}catch{}

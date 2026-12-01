@@ -20,3 +20,17 @@ html{touch-action:pan-x pan-y}.paper,.canvas-area{touch-action:none}
  .welcome>p:not(.eyebrow){margin-bottom:18px}
  .welcome-steps{margin-top:20px;flex-wrap:wrap;justify-content:center}
 }
+
+.tool-display-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 7px 8px;flex-shrink:0}
+.tool-settings-toggle{display:none}
+.tool-labels-hidden .tool .tool-label,.tool-labels-hidden .tool kbd{display:none}
+.tool-labels-hidden .tools{flex-direction:row;flex-wrap:wrap}
+.tool-labels-hidden .tool{justify-content:center;width:44px;min-height:44px;padding:9px;flex:0 0 44px}
+@media(max-width:720px){
+ .tool-labels-hidden .tools{flex-wrap:nowrap;overflow-x:auto;flex-shrink:0;padding-bottom:3px}
+ .tool-labels-hidden .tool-settings-toggle{display:block}
+ .tool-labels-hidden:not(.tool-settings-open) #toolStyleSettings{display:none}
+ .tool-labels-hidden .sidebar-bottom{margin-top:0;padding-top:4px;flex-shrink:0}
+ .tool-labels-hidden .sidebar{max-height:30dvh}
+ .tool-labels-hidden.tool-settings-open .sidebar{max-height:45dvh}
+}
