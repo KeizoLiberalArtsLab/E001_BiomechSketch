@@ -1,0 +1,11 @@
+reference/
+node_modules/
+*.pdf
+*.biomech.json
+*.zip
+.env
+.env.*
+.DS_Store
+.openai/local/
+__pycache__/
+*.pyc
