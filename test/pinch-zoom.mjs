@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {installPinchZoom,installBrowserPinchGuard} from '../dist/pinch-zoom.js';
-const handlers={};let zoom=1,before=0,finished=0,allowed=true;
+const handlers={};let zoom=1,before=0,finished=0,allowed=true,allowPan=false;
 const root={addEventListener(t,f,o){assert.equal(o.passive??true,t.startsWith('pointer')?true:false);(handlers[t]??=[]).push(f)}};
 const area={...root,scrollLeft:0,scrollTop:0,clientWidth:500,clientHeight:600,contains:t=>t==='pdf',getBoundingClientRect:()=>({left:0,top:0})};
 const paper={getBoundingClientRect:()=>({left:20-area.scrollLeft,top:30-area.scrollTop})};
 installBrowserPinchGuard(root,area);
-installPinchZoom({root,area,paper,getZoom:()=>zoom,canZoom:()=>allowed,beforeZoom:()=>before++,previewZoom:z=>zoom=z,finishZoom:()=>finished++});
+installPinchZoom({root,area,paper,getZoom:()=>zoom,canZoom:()=>allowed,canPanTouch:()=>allowPan,beforeZoom:()=>before++,previewZoom:z=>zoom=z,finishZoom:()=>finished++});
 function fire(t,extra={}){const e={target:'pdf',cancelable:true,preventDefault(){this.prevented=true},stopPropagation(){this.stopped=true},...extra};for(const f of handlers[t]??[])f(e);return e;}
 const a={identifier:1,clientX:100,clientY:130},b={identifier:2,clientX:200,clientY:130};
 fire('touchstart',{touches:[a]});assert.equal(before,0);
@@ -24,3 +24,17 @@ allowed=true;assert.equal(fire('wheel',{ctrlKey:true,target:'menu',deltaY:-50,de
 await new Promise(r=>setTimeout(r,220));assert.equal(finished,2);
 zoom=1;fire('gesturestart',{scale:1});fire('gesturechange',{scale:2});assert.equal(zoom,2);fire('gestureend');assert.equal(finished,3);
 console.log('Mobile Touch Events, anchor, limits, cancellation, desktop wheel (including rendering and menus), and Safari GestureEvents passed.');
+
+allowPan=true;zoom=1;area.scrollLeft=100;area.scrollTop=200;
+assert.equal(fire('pointerdown',{pointerType:'touch'}).stopped,true);
+assert.equal(fire('touchstart',{touches:[a]}).prevented,true);
+fire('touchmove',{touches:[{...a,clientX:80,clientY:100}]});
+assert.equal(area.scrollLeft,120);assert.equal(area.scrollTop,230);assert.equal(zoom,1);
+fire('touchend',{touches:[]});assert.equal(finished,3);
+// A second finger converts a single-finger scroll into anchored pinch/pan.
+fire('touchstart',{touches:[a]});fire('touchstart',{touches:[a,b]});
+const x=area.scrollLeft,y=area.scrollTop;
+fire('touchmove',{touches:[{...a,clientX:80,clientY:100},{...b,clientX:180,clientY:100}]});
+assert.equal(zoom,1);assert.equal(area.scrollLeft,x+20);assert.equal(area.scrollTop,y+30);
+fire('touchend',{touches:[]});
+console.log('Single-finger scroll and transition to two-finger pan passed without changing PDF zoom.');

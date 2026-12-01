@@ -3,6 +3,23 @@
 .inline-text{position:absolute;z-index:3;box-sizing:content-box;min-height:0;min-width:0;max-width:none;padding:0;margin:0;border:1px dashed #147d75;border-radius:0;background:#ffffffd9;box-shadow:0 0 0 3px #147d7510;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;font-family:sans-serif;outline:none;cursor:text}
 
 html{touch-action:pan-x pan-y}.paper,.canvas-area{touch-action:none}
+
+/* Before opening a PDF, the welcome screen uses native one-finger scrolling. */
+.canvas-area.is-empty{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.welcome>*{flex-shrink:0}
+@media(max-width:720px){
+ body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+ .topbar{flex-shrink:0}
+ .workspace{height:auto;flex:1;min-height:0}
+ .main{min-height:0}
+ .sidebar{max-height:min(240px,30dvh)}
+ body:not(.has-document) .sidebar{display:none}
+ .welcome{padding:18px 0;gap:0}
+ .welcome-paper,.welcome>.eyebrow{display:none}
+ .welcome h2{font-size:22px}
+ .welcome>p:not(.eyebrow){margin-bottom:18px}
+ .welcome-steps{margin-top:20px;flex-wrap:wrap;justify-content:center}
+}
 </style><script>!function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t=t||self).PDFLib={})}(this,(function(t){"use strict";
 /*! *****************************************************************************
     Copyright (c) Microsoft Corporation. All rights reserved.
@@ -43,12 +60,12 @@ html{touch-action:pan-x pan-y}.paper,.canvas-area{touch-action:none}
 <div id="selectedActions" class="selection-actions" hidden><button id="duplicate" class="button secondary small">複製</button><button id="delete" class="button secondary small danger">削除</button></div>
 <div class="sidebar-bottom"><button id="saveProject" class="text-button" disabled>編集データを保存</button><button id="openProject" class="text-button">編集データを開く</button><button id="help" class="text-button muted">使い方</button><p>PDFはこの端末内で処理します。</p></div></aside>
 <main class="main"><div class="document-toolbar"><div class="file-meta"><span id="fileName">PDFを開いてはじめましょう</span><span id="pageCount" class="muted"></span></div><div class="view-actions"><button id="undo" class="icon-button" title="元に戻す (Ctrl/⌘ Z)" aria-label="元に戻す" disabled>↶</button><button id="redo" class="icon-button" title="やり直す (Ctrl/⌘ Shift Z)" aria-label="やり直す" disabled>↷</button><span class="divider"></span><button id="zoomOut" class="icon-button" aria-label="縮小" disabled>−</button><span id="zoomLabel">—</span><button id="zoomIn" class="icon-button" aria-label="拡大" disabled>＋</button><button id="fit" class="fit-button" disabled>全体表示</button></div></div>
-<div id="canvasArea" class="canvas-area"><section id="welcome" class="welcome"><div class="welcome-paper" aria-hidden="true"><svg viewBox="0 0 180 120"><path class="figure" d="M34 100h96M65 87l17-21-11-25M82 66l29 14-12 22M71 41l28 6 14-13"/><circle class="figure" cx="66" cy="28" r="10"/><path class="force" d="M95 101V45m-8 10 8-10 8 10"/><path class="moment" d="M62 66a15 15 0 1 1 16-20m-9-1 10 2-1-10"/><path class="note" d="M124 17h30m-30 8h22"/></svg></div><p class="eyebrow">YOUR REPORT, YOUR THINKING.</p><h2>課題PDFに、考えを書き込もう。</h2><p>力の矢印、関節モーメント、グラフ、説明文。<br>授業のPDFを開いて、その上に自由に作図できます。</p><button id="welcomeOpen" class="button primary large">課題PDFを選択</button><button id="demo" class="text-button">白紙の練習用紙で試す</button><div class="welcome-steps"><span>PDFを開く</span><i>›</i><span>作図・記入する</span><i>›</i><span>提出用PDFを保存</span></div></section>
+<div id="canvasArea" class="canvas-area is-empty"><section id="welcome" class="welcome"><div class="welcome-paper" aria-hidden="true"><svg viewBox="0 0 180 120"><path class="figure" d="M34 100h96M65 87l17-21-11-25M82 66l29 14-12 22M71 41l28 6 14-13"/><circle class="figure" cx="66" cy="28" r="10"/><path class="force" d="M95 101V45m-8 10 8-10 8 10"/><path class="moment" d="M62 66a15 15 0 1 1 16-20m-9-1 10 2-1-10"/><path class="note" d="M124 17h30m-30 8h22"/></svg></div><p class="eyebrow">YOUR REPORT, YOUR THINKING.</p><h2>課題PDFに、考えを書き込もう。</h2><p>力の矢印、関節モーメント、グラフ、説明文。<br>授業のPDFを開いて、その上に自由に作図できます。</p><button id="welcomeOpen" class="button primary large">課題PDFを選択</button><button id="demo" class="text-button">白紙の練習用紙で試す</button><div class="welcome-steps"><span>PDFを開く</span><i>›</i><span>作図・記入する</span><i>›</i><span>提出用PDFを保存</span></div></section>
 <div id="paper" class="paper" hidden><canvas id="pdfCanvas" aria-label="課題PDF"></canvas><canvas id="inkCanvas" tabindex="0" aria-label="書き込み領域。ツールを選んでドラッグして作図します"></canvas></div></div>
 <footer class="statusbar"><span id="toolHint">課題PDFを選択してください。元のPDFは変更されません。</span><div class="page-nav"><button id="prevPage" aria-label="前のページ" disabled>‹</button><span id="pageLabel">— / —</span><button id="nextPage" aria-label="次のページ" disabled>›</button></div><span id="saveStatus">端末内で編集</span></footer></main></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <input id="pdfInput" type="file" accept="application/pdf,.pdf" hidden><input id="projectInput" type="file" accept=".json,.biomech.json" hidden>
-<dialog id="helpDialog"><div class="dialog-heading"><h2>使い方</h2><button id="closeHelp" class="icon-button" aria-label="使い方を閉じる">×</button></div><ol><li><strong>課題PDFを開く。</strong>配布されたPDFを選びます。</li><li><strong>ツールを選んで作図。</strong>力の矢印は始点から終点へドラッグ。モーメントは中心から外へドラッグして半径を決めます。</li><li><strong>選択して調整。</strong>書き込みをクリックして選び、四隅の四角いハンドルで縦横比を保って拡大縮小できます。上の丸いハンドルで回転できます（Shiftで15°刻み）。内側のドラッグで移動、色変更・複製・削除もできます。直線・矢印の丸い端点も動かせます。</li><li><strong>文字を配置。</strong>文字ツールで用紙をクリックし、その場所に直接入力します。Enterで改行、外側をクリックまたはCtrl/⌘ Enterで確定、Escでキャンセル。文字のダブルクリックで再編集できます。</li><li><strong>用紙の拡大・縮小。</strong>スマートフォンではPDF表示領域を2本指でピンチします。PDFと書き込みだけが拡大・縮小され、描画メニューの大きさは変わりません。パソコンのトラックパッドでも操作できます（表示倍率20〜300%）。用紙の表示倍率だけを変更し、保存するPDFのサイズは変わりません。</li><li><strong>提出用PDFを保存。</strong>全ページの書き込みを含むPDFが保存されます。保存したPDFを開いて確認し、授業で指定された提出先へ送ってください。</li></ol><div class="help-note"><strong>途中で続きを編集するには</strong><p>「編集データを保存」で専用ファイルを保存し、次回「編集データを開く」で再開します。編集データは提出用PDFとは別のファイルです。自動保存は行いません。</p></div><p class="muted">線の太さ・文字サイズはPDF上の大きさです。提出用PDFでは日本語を含む書き込みを画像として重ね、見た目を保ちます。元のPDFの図・文字は保持します。PDF内の既存の図や文字は消せません。</p></dialog>
+<dialog id="helpDialog"><div class="dialog-heading"><h2>使い方</h2><button id="closeHelp" class="icon-button" aria-label="使い方を閉じる">×</button></div><ol><li><strong>課題PDFを開く。</strong>配布されたPDFを選びます。</li><li><strong>ツールを選んで作図。</strong>力の矢印は始点から終点へドラッグ。モーメントは中心から外へドラッグして半径を決めます。</li><li><strong>選択して調整。</strong>書き込みをクリックして選び、四隅の四角いハンドルで縦横比を保って拡大縮小できます。上の丸いハンドルで回転できます（Shiftで15°刻み）。内側のドラッグで移動、色変更・複製・削除もできます。直線・矢印の丸い端点も動かせます。</li><li><strong>文字を配置。</strong>文字ツールで用紙をクリックし、その場所に直接入力します。Enterで改行、外側をクリックまたはCtrl/⌘ Enterで確定、Escでキャンセル。文字のダブルクリックで再編集できます。</li><li><strong>用紙の拡大・縮小。</strong>スマートフォンでは「選択・移動」で書き込みのない場所を1本指でドラッグするとPDF領域をスクロールできます。2本指のドラッグでも移動でき、指の間隔を変えると拡大・縮小できます。PDFと書き込みだけが拡大・縮小され、描画メニューの大きさは変わりません。パソコンのトラックパッドでも操作できます（表示倍率20〜300%）。用紙の表示倍率だけを変更し、保存するPDFのサイズは変わりません。</li><li><strong>提出用PDFを保存。</strong>全ページの書き込みを含むPDFが保存されます。保存したPDFを開いて確認し、授業で指定された提出先へ送ってください。</li></ol><div class="help-note"><strong>途中で続きを編集するには</strong><p>「編集データを保存」で専用ファイルを保存し、次回「編集データを開く」で再開します。編集データは提出用PDFとは別のファイルです。自動保存は行いません。</p></div><p class="muted">線の太さ・文字サイズはPDF上の大きさです。提出用PDFでは日本語を含む書き込みを画像として重ね、見た目を保ちます。元のPDFの図・文字は保持します。PDF内の既存の図や文字は消せません。</p></dialog>
 <dialog id="confirmDialog"><h2 id="confirmTitle">確認</h2><p id="confirmMessage"></p><div class="dialog-actions"><button id="confirmNo" class="button secondary">キャンセル</button><button id="confirmYes" class="button primary">続ける</button></div></dialog>
 <script type="module">(async()=>{
 const pdfjs=await(async()=>{/**
@@ -26539,8 +26556,8 @@ async function exportAnnotatedPDF(bytes,annotations,pdfjsDoc,lib,progress=()=>{}
 
 // Document-only zoom. Touch Events cover iOS Safari; wheel and GestureEvents
 // cover desktop trackpads. Native viewport zoom is cancelled before any guard.
-function installPinchZoom({area,paper,root=area,getZoom,canZoom,beforeZoom,previewZoom,finishZoom}){
- let touch=null,swallow=false,safari=null,timer=null,dirty=false;
+function installPinchZoom({area,paper,root=area,getZoom,canZoom,canPanTouch=()=>false,beforeZoom,previewZoom,finishZoom}){
+ let pan=null,touch=null,swallow=false,safari=null,timer=null,dirty=false;
  const clamp=z=>Math.max(.2,Math.min(3,z));
  const cancel=e=>{if(e.cancelable!==false)e.preventDefault();};
  function settle(){clearTimeout(timer);timer=null;if(dirty){dirty=false;finishZoom();}}
@@ -26555,20 +26572,33 @@ function installPinchZoom({area,paper,root=area,getZoom,canZoom,beforeZoom,previ
  const distance=([a,b])=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
  const center=([a,b])=>({x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2});
  function startTouch(e){
+  if(e.touches.length===1){
+   if(pan){cancel(e);return;}
+   if(!swallow&&canZoom()&&canPanTouch(e)){
+    const p=e.touches[0];pan={id:p.identifier,x:p.clientX,y:p.clientY};swallow=true;cancel(e);
+   }
+   return;
+  }
   if(e.touches.length<2||!canZoom())return;
   cancel(e);if(touch)return;
   const pts=pair(e.touches),d=distance(pts);if(d<1)return;
-  begin();const c=center(pts),rect=paper.getBoundingClientRect(),z=getZoom();
+  pan=null;begin();const c=center(pts),rect=paper.getBoundingClientRect(),z=getZoom();
   touch={ids:pts.map(p=>p.identifier),distance:d,zoom:z,anchor:{x:(c.x-rect.left)/z,y:(c.y-rect.top)/z}};swallow=true;
  }
  area.addEventListener('touchstart',startTouch,{capture:true,passive:false});
  root.addEventListener('touchmove',e=>{
+  if(pan&&!touch){
+   const p=Array.from(e.touches).find(p=>p.identifier===pan.id);if(!p)return;
+   cancel(e);area.scrollLeft+=pan.x-p.clientX;area.scrollTop+=pan.y-p.clientY;
+   pan.x=p.clientX;pan.y=p.clientY;return;
+  }
   if(!touch)return;cancel(e);
   const pts=touch.ids.map(id=>Array.from(e.touches).find(p=>p.identifier===id));
   if(pts.some(p=>!p))return;const c=center(pts);
   zoomAt(touch.zoom*distance(pts)/touch.distance,c.x,c.y,touch.anchor);
  },{capture:true,passive:false});
  function endTouch(e){
+  if(pan&&!Array.from(e.touches).some(p=>p.identifier===pan.id)){cancel(e);pan=null;}
   if(touch&&!touch.ids.every(id=>Array.from(e.touches).some(p=>p.identifier===id))){cancel(e);touch=null;settle();}
   if(!e.touches.length)swallow=false;
  }
@@ -26576,7 +26606,7 @@ function installPinchZoom({area,paper,root=area,getZoom,canZoom,beforeZoom,previ
  root.addEventListener('touchcancel',endTouch,{capture:true,passive:false});
  // Keep remaining fingers from editing an object after the two-finger gesture.
  for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])area.addEventListener(type,e=>{
-  if(swallow&&e.pointerType==='touch'){cancel(e);e.stopPropagation();}
+  if(e.pointerType==='touch'&&(swallow||(type==='pointerdown'&&canZoom()&&canPanTouch(e)))){cancel(e);e.stopPropagation();}
  },{capture:true});
  function focal(e){
   if(area.contains?.(e.target)&&Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))return{x:e.clientX,y:e.clientY};
@@ -26619,6 +26649,7 @@ function historyMove(delta){if(state.busy||state.gesture)return;const i=state.hi
 function setTool(tool){if(state.busy)return;state.tool=tool;state.selected=null;paint();update();}
 const hints={select:'上の丸いハンドルで回転（Shiftで15°刻み）、四隅で拡大縮小、内側で移動。矢印の端点は丸いハンドルで調整できます。',arrow:'始点から終点へドラッグして、力の矢印を描きます。Shiftで水平・垂直・45°にそろいます。',moment:'中心から外へドラッグして半径を決めます。回転方向・弧の長さは左で変更できます。',pen:'ドラッグしてグラフの曲線や自由な線を描きます。',text:'用紙をクリックして直接入力。Enterで改行、用紙の外をクリックするかCtrl/⌘ Enterで確定します。',dimension:'始点から終点へドラッグして、両端にバーのある寸法線を描きます。Shiftで水平・垂直・45°にそろいます。',line:'始点から終点へドラッグ。Shiftで角度をそろえられます。',ellipse:'ドラッグして囲みを描きます。Shiftを押すと正円になります。',rect:'ドラッグして四角を描きます。Shiftを押すと正方形になります。',eraser:'消したい書き込みをクリックまたはドラッグ。元のPDFは消えません。'};
 function update(){
+ document.body.classList.toggle('has-document',!!state.pdf);
  const loaded=!!state.pdf,o=selected();
  document.querySelectorAll('[data-tool]').forEach(b=>{b.classList.toggle('active',b.dataset.tool===state.tool);b.setAttribute('aria-pressed',String(b.dataset.tool===state.tool));b.disabled=state.busy;});
  document.querySelectorAll('[data-color]').forEach(b=>{b.classList.toggle('active',b.dataset.color===state.color);b.setAttribute('aria-pressed',String(b.dataset.color===state.color));b.disabled=state.busy;});
@@ -26671,7 +26702,7 @@ async function render(){
   const z=state.zoom,dpr=Math.min(2,window.devicePixelRatio||1),viewport=page.getViewport({scale:z*dpr});
   const canvas=$('pdfCanvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);canvas.style.width=`${view.width*z}px`;canvas.style.height=`${view.height*z}px`;
   ink.width=canvas.width;ink.height=canvas.height;ink.style.width=canvas.style.width;ink.style.height=canvas.style.height;$('paper').style.width=canvas.style.width;$('paper').style.height=canvas.style.height;
-  $('welcome').hidden=true;$('paper').hidden=false;$('zoomLabel').textContent=`${Math.round(z*100)}%`;
+  $('welcome').hidden=true;$('canvasArea').classList.remove('is-empty');$('paper').hidden=false;$('zoomLabel').textContent=`${Math.round(z*100)}%`;
   renderTask=page.render({canvasContext:canvas.getContext('2d'),viewport});await renderTask.promise;if(token!==renderToken)return;renderTask=null;paint();
  }catch(e){if(e.name!=='RenderingCancelledException')toast('PDFを表示できませんでした：'+e.message);}finally{if(token===renderToken){state.rendering=false;update();}}
 }
@@ -26711,6 +26742,12 @@ function editText(o,p){
 installBrowserPinchGuard(document,$('canvasArea'));
 installPinchZoom({root:document,area:$('canvasArea'),paper:$('paper'),getZoom:()=>state.zoom,
  canZoom:()=>!!state.pdf&&!state.busy&&!state.rendering,
+ canPanTouch:event=>{
+  if(!$('paper').contains(event.target))return true;
+  if(state.tool!=='select')return false;
+  const t=event.touches?.[0]||event,p=position(t);
+  return !topHit(p)&&!cornerAt(p,true)&&!rotationAt(p,true);
+ },
  beforeZoom:()=>{
   if(inlineEditor)finishInline();
   if(state.gesture){state.annotations=JSON.parse(state.history[state.historyIndex]);try{ink.releasePointerCapture(state.gesture.pointer);}catch{}}

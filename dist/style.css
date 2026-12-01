@@ -3,3 +3,20 @@
 .inline-text{position:absolute;z-index:3;box-sizing:content-box;min-height:0;min-width:0;max-width:none;padding:0;margin:0;border:1px dashed #147d75;border-radius:0;background:#ffffffd9;box-shadow:0 0 0 3px #147d7510;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;font-family:sans-serif;outline:none;cursor:text}
 
 html{touch-action:pan-x pan-y}.paper,.canvas-area{touch-action:none}
+
+/* Before opening a PDF, the welcome screen uses native one-finger scrolling. */
+.canvas-area.is-empty{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.welcome>*{flex-shrink:0}
+@media(max-width:720px){
+ body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+ .topbar{flex-shrink:0}
+ .workspace{height:auto;flex:1;min-height:0}
+ .main{min-height:0}
+ .sidebar{max-height:min(240px,30dvh)}
+ body:not(.has-document) .sidebar{display:none}
+ .welcome{padding:18px 0;gap:0}
+ .welcome-paper,.welcome>.eyebrow{display:none}
+ .welcome h2{font-size:22px}
+ .welcome>p:not(.eyebrow){margin-bottom:18px}
+ .welcome-steps{margin-top:20px;flex-wrap:wrap;justify-content:center}
+}

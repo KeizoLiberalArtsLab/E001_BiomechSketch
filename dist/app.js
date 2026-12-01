@@ -1,7 +1,7 @@
-import {installPinchZoom,installBrowserPinchGuard} from './pinch-zoom.js?v=20261201-head-smaller';
+import {installPinchZoom,installBrowserPinchGuard} from './pinch-zoom.js?v=20261201-welcome-mobile';
 import * as pdfjs from './vendor/pdfjs-dist/build/pdf.mjs';
-import {drawObject,bounds,translate,hit,validateAnnotation,resizeFromCorner,unrotatedBounds,toWorld,objectCenter,rotateObject,flattenLineRotation} from './drawing.js?v=20261201-head-smaller';
-import {exportAnnotatedPDF} from './pdf-export.js?v=20261201-head-smaller';
+import {drawObject,bounds,translate,hit,validateAnnotation,resizeFromCorner,unrotatedBounds,toWorld,objectCenter,rotateObject,flattenLineRotation} from './drawing.js?v=20261201-welcome-mobile';
+import {exportAnnotatedPDF} from './pdf-export.js?v=20261201-welcome-mobile';
 pdfjs.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs-dist/build/pdf.worker.mjs',import.meta.url).href;
 const $=id=>document.getElementById(id),ink=$('inkCanvas'),ctx=ink.getContext('2d');
 const state={bytes:null,pdf:null,name:'',page:0,annotations:[],tool:'select',color:'#d33d46',width:2.5,dashed:false,fontSize:14,textWidth:180,clockwise:true,sweep:180,rotation:0,selected:null,zoom:1,autoFit:true,view:null,rendering:false,busy:false,gesture:null,draft:null,history:[],historyIndex:0,saved:''};
@@ -17,6 +17,7 @@ function historyMove(delta){if(state.busy||state.gesture)return;const i=state.hi
 function setTool(tool){if(state.busy)return;state.tool=tool;state.selected=null;paint();update();}
 const hints={select:'上の丸いハンドルで回転（Shiftで15°刻み）、四隅で拡大縮小、内側で移動。矢印の端点は丸いハンドルで調整できます。',arrow:'始点から終点へドラッグして、力の矢印を描きます。Shiftで水平・垂直・45°にそろいます。',moment:'中心から外へドラッグして半径を決めます。回転方向・弧の長さは左で変更できます。',pen:'ドラッグしてグラフの曲線や自由な線を描きます。',text:'用紙をクリックして直接入力。Enterで改行、用紙の外をクリックするかCtrl/⌘ Enterで確定します。',dimension:'始点から終点へドラッグして、両端にバーのある寸法線を描きます。Shiftで水平・垂直・45°にそろいます。',line:'始点から終点へドラッグ。Shiftで角度をそろえられます。',ellipse:'ドラッグして囲みを描きます。Shiftを押すと正円になります。',rect:'ドラッグして四角を描きます。Shiftを押すと正方形になります。',eraser:'消したい書き込みをクリックまたはドラッグ。元のPDFは消えません。'};
 function update(){
+ document.body.classList.toggle('has-document',!!state.pdf);
  const loaded=!!state.pdf,o=selected();
  document.querySelectorAll('[data-tool]').forEach(b=>{b.classList.toggle('active',b.dataset.tool===state.tool);b.setAttribute('aria-pressed',String(b.dataset.tool===state.tool));b.disabled=state.busy;});
  document.querySelectorAll('[data-color]').forEach(b=>{b.classList.toggle('active',b.dataset.color===state.color);b.setAttribute('aria-pressed',String(b.dataset.color===state.color));b.disabled=state.busy;});
@@ -69,7 +70,7 @@ async function render(){
   const z=state.zoom,dpr=Math.min(2,window.devicePixelRatio||1),viewport=page.getViewport({scale:z*dpr});
   const canvas=$('pdfCanvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);canvas.style.width=`${view.width*z}px`;canvas.style.height=`${view.height*z}px`;
   ink.width=canvas.width;ink.height=canvas.height;ink.style.width=canvas.style.width;ink.style.height=canvas.style.height;$('paper').style.width=canvas.style.width;$('paper').style.height=canvas.style.height;
-  $('welcome').hidden=true;$('paper').hidden=false;$('zoomLabel').textContent=`${Math.round(z*100)}%`;
+  $('welcome').hidden=true;$('canvasArea').classList.remove('is-empty');$('paper').hidden=false;$('zoomLabel').textContent=`${Math.round(z*100)}%`;
   renderTask=page.render({canvasContext:canvas.getContext('2d'),viewport});await renderTask.promise;if(token!==renderToken)return;renderTask=null;paint();
  }catch(e){if(e.name!=='RenderingCancelledException')toast('PDFを表示できませんでした：'+e.message);}finally{if(token===renderToken){state.rendering=false;update();}}
 }
@@ -109,6 +110,12 @@ function editText(o,p){
 installBrowserPinchGuard(document,$('canvasArea'));
 installPinchZoom({root:document,area:$('canvasArea'),paper:$('paper'),getZoom:()=>state.zoom,
  canZoom:()=>!!state.pdf&&!state.busy&&!state.rendering,
+ canPanTouch:event=>{
+  if(!$('paper').contains(event.target))return true;
+  if(state.tool!=='select')return false;
+  const t=event.touches?.[0]||event,p=position(t);
+  return !topHit(p)&&!cornerAt(p,true)&&!rotationAt(p,true);
+ },
  beforeZoom:()=>{
   if(inlineEditor)finishInline();
   if(state.gesture){state.annotations=JSON.parse(state.history[state.historyIndex]);try{ink.releasePointerCapture(state.gesture.pointer);}catch{}}
