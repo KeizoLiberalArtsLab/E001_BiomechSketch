@@ -26442,7 +26442,7 @@ function unrotatedBounds(o,ctx){
  if(o.type==='pen'){const xs=o.points.map(p=>p.x),ys=o.points.map(p=>p.y);return {x:Math.min(...xs)-o.width,y:Math.min(...ys)-o.width,w:Math.max(...xs)-Math.min(...xs)+2*o.width,h:Math.max(...ys)-Math.min(...ys)+2*o.width};}
  if(o.type==='moment'){const extent=o.r+Math.min(o.r*.55,Math.max(o.width*4,o.r*.28))+o.width;return{x:o.x-extent,y:o.y-extent,w:extent*2,h:extent*2};}
  if(o.type==='text'){const lines=textLines(ctx,o);return{x:o.x,y:o.y,w:Math.max(20,...lines.map(l=>ctx.measureText(l).width)),h:lines.length*o.fontSize*1.4};}
- const pad=o.type==='arrow'?12:3;return{x:Math.min(o.x1,o.x2)-pad,y:Math.min(o.y1,o.y2)-pad,w:Math.abs(o.x2-o.x1)+pad*2,h:Math.abs(o.y2-o.y1)+pad*2};
+ const pad=o.type==='arrow'?Math.max(12,10*Math.max(9,o.width*4)*Math.sin(.43)+o.width/2):3;return{x:Math.min(o.x1,o.x2)-pad,y:Math.min(o.y1,o.y2)-pad,w:Math.abs(o.x2-o.x1)+pad*2,h:Math.abs(o.y2-o.y1)+pad*2};
 }
 function objectCenter(o,ctx){const b=unrotatedBounds(o,ctx);return{x:b.x+b.w/2,y:b.y+b.h/2};}
 function rotatePoint(p,center,angle){const c=Math.cos(angle),s=Math.sin(angle),x=p.x-center.x,y=p.y-center.y;return{x:center.x+x*c-y*s,y:center.y+x*s+y*c};}
@@ -26462,9 +26462,9 @@ function drawObject(ctx,o){
  else if(o.type==='dimension'){const segments=dimensionSegments(o);ctx.lineCap='butt';ctx.beginPath();ctx.moveTo(segments[0][0].x,segments[0][0].y);ctx.lineTo(segments[0][1].x,segments[0][1].y);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();for(const [a,b]of segments.slice(1)){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}ctx.stroke();}
  else if(o.type==='line'||o.type==='arrow'){
   const angle=Math.atan2(o.y2-o.y1,o.x2-o.x1),length=Math.hypot(o.x2-o.x1,o.y2-o.y1);
-  const size=Math.min(length*.75,Math.max(9,o.width*4));
+  const size=10*Math.min(length*.75,Math.max(9,o.width*4));
   // End the shaft inside the head: a round cap at the tip would blunt it.
-  const inset=o.type==='arrow'?Math.max(0,size*Math.cos(.43)-.5):0;
+  const inset=o.type==='arrow'?Math.min(length,Math.max(0,size*Math.cos(.43)-.5)):0;
   if(o.type==='arrow')ctx.lineCap='butt';
   ctx.beginPath();ctx.moveTo(o.x1,o.y1);ctx.lineTo(o.x2-inset*Math.cos(angle),o.y2-inset*Math.sin(angle));ctx.stroke();ctx.setLineDash([]);
   if(o.type==='arrow')head(ctx,o.x2,o.y2,angle,size);
