@@ -2,6 +2,16 @@
 
 バイオメカニクスの課題PDFに作図・記入し、提出用PDFを保存する学生向けWebアプリです。
 
+## スタンドアロン版（ChatGPTログイン不要）
+
+`standalone/Biomech_Sketch_Standalone.html` をChromeまたはEdgeで直接開いてください。Windows・Mac共通で、インストールやローカルサーバー、インターネット接続は不要です。PDF表示・編集・保存に必要なライブラリとPDF資産をHTML内に埋め込んでいます。PDFと編集内容は端末内で処理します。
+
+編集を続ける場合は編集データを保存し、次回読み込んでください。提出には「提出用PDFを保存」を使います。
+
+再生成：`python3 scripts/build_standalone.py . standalone`
+
+検証：単体HTML内のJavaScript構文と外部HTML資産がないことを確認済みです。この作成環境ではfile://のブラウザー操作が制限されているため、直接起動の実動作とWindows実機の動作は未確認です。ライブラリのライセンスは `dist/vendor/` 内を参照してください。
+
 ## 配布用URL
 
 [https://biomech-sketch.earlyjewel8.chatgpt.site/](https://biomech-sketch.earlyjewel8.chatgpt.site/)
@@ -35,7 +45,7 @@ PDFと編集データはブラウザ内で処理します。アップロード�
 python3 -m http.server 8766 --directory dist
 ```
 
-http://localhost:8766/ を開きます。file://からの直接起動は未対応です。
+http://localhost:8766/ を開きます。このdist版はHTTPサーバーが必要です。直接起動には上記のスタンドアロン版を使ってください。
 
 ## 検証
 
