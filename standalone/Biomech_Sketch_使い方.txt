@@ -1,7 +1,8 @@
 Biomech Sketch スタンドアロン版
 
-1. ZIPの場合は、先に展開してください。
-2. Biomech_Sketch_Standalone.html をChromeまたはEdgeで開いてください。
+1. ZIPの場合は、右クリックして「すべて展開」してください。
+2. Biomech_Sketch_Standalone.html を右クリックし、「プログラムから開く」でChromeまたはEdgeを選んでください。
+   配布用WebサイトのURLではなく、ダウンロードしたHTMLファイルを開きます。
    Windows・Mac共通です。ChatGPTアカウント、インストール、ローカルサーバーは不要です。
 3. 「PDFを開く」で課題PDFを選び、矢印・文字などを描きます。
 4. 「提出用PDFを保存」でPDFを保存し、授業の提出先へ提出します。
