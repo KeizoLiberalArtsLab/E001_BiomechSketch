@@ -1,5 +1,13 @@
 # Biomech Sketch
 
+## ブラウザーで開く（ChatGPTサインイン不要）
+
+**[Biomech Sketchを開く](https://keizoliberalartslab.github.io/E001_BiomechSketch/)**
+
+配布用URL： https://keizoliberalartslab.github.io/E001_BiomechSketch/
+
+Windows・Macのブラウザーから直接利用できます。アプリのダウンロードやChatGPTへのサインインは不要です。
+
 ## 学生向けダウンロード（ChatGPTサインイン不要）
 
 **[スタンドアロン版をダウンロード（ZIP）](https://github.com/KeizoLiberalArtsLab/E001_BiomechSketch/releases/latest/download/BiomechSketch_Standalone.zip)**
