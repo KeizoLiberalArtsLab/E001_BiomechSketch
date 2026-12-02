@@ -1,10 +1,10 @@
 import {installPinchZoom,installBrowserPinchGuard} from './pinch-zoom.js?v=20261201-tool-labels';
 import * as pdfjs from './vendor/pdfjs-dist/build/pdf.mjs';
-import {drawObject,bounds,translate,hit,validateAnnotation,resizeFromCorner,unrotatedBounds,toWorld,objectCenter,rotateObject,flattenLineRotation} from './drawing.js?v=20261201-tool-labels';
+import {drawObject,clickMomentRadius,bounds,translate,hit,validateAnnotation,resizeFromCorner,unrotatedBounds,toWorld,objectCenter,rotateObject,flattenLineRotation} from './drawing.js?v=20261201-tool-labels';
 import {exportAnnotatedPDF} from './pdf-export.js?v=20261201-tool-labels';
 pdfjs.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs-dist/build/pdf.worker.mjs',import.meta.url).href;
 const $=id=>document.getElementById(id),ink=$('inkCanvas'),ctx=ink.getContext('2d');
-const state={bytes:null,pdf:null,name:'',page:0,annotations:[],tool:'select',color:'#d33d46',width:2.5,dashed:false,fontSize:14,textWidth:180,clockwise:true,sweep:180,rotation:0,selected:null,zoom:1,autoFit:true,view:null,rendering:false,busy:false,gesture:null,draft:null,history:[],historyIndex:0,saved:''};
+const state={bytes:null,pdf:null,name:'',page:0,annotations:[],tool:'select',color:'#d33d46',width:2.4,dashed:false,fontSize:14,textWidth:180,clockwise:false,sweep:180,rotation:90,selected:null,zoom:1,autoFit:true,view:null,rendering:false,busy:false,gesture:null,draft:null,history:[],historyIndex:0,saved:''};
 let renderTask=null,renderToken=0,toastTimer=null,textTarget=null,inlineEditor=null;
 const annotations=()=>state.annotations[state.page]||[];
 const selected=()=>annotations().find(o=>o.id===state.selected);
@@ -15,26 +15,26 @@ function download(bytes,name,type){const url=URL.createObjectURL(new Blob([bytes
 function pushHistory(){const sig=signature();if(state.history[state.historyIndex]===sig){update();return;}state.history.splice(state.historyIndex+1);state.history.push(sig);if(state.history.length>100)state.history.shift();state.historyIndex=state.history.length-1;update();}
 function historyMove(delta){if(state.busy||state.gesture)return;const i=state.historyIndex+delta;if(i<0||i>=state.history.length)return;state.historyIndex=i;state.annotations=JSON.parse(state.history[i]);state.selected=null;paint();update();}
 function setTool(tool){if(state.busy)return;state.tool=tool;state.selected=null;paint();update();}
-const hints={select:'上の丸いハンドルで回転（Shiftで15°刻み）、四隅で拡大縮小、内側で移動。矢印の端点は丸いハンドルで調整できます。',arrow:'始点から終点へドラッグして、力の矢印を描きます。Shiftで水平・垂直・45°にそろいます。',moment:'中心から外へドラッグして半径を決めます。回転方向・弧の長さは左で変更できます。',pen:'ドラッグしてグラフの曲線や自由な線を描きます。',text:'用紙をクリックして直接入力。Enterで改行、用紙の外をクリックするかCtrl/⌘ Enterで確定します。',dimension:'始点から終点へドラッグして、両端にバーのある寸法線を描きます。Shiftで水平・垂直・45°にそろいます。',line:'始点から終点へドラッグ。Shiftで角度をそろえられます。',ellipse:'ドラッグして囲みを描きます。Shiftを押すと正円になります。',rect:'ドラッグして四角を描きます。Shiftを押すと正方形になります。',eraser:'消したい書き込みをクリックまたはドラッグ。元のPDFは消えません。'};
+const hints={select:'上の丸いハンドルで回転（Shiftで15°刻み）、四隅で拡大縮小、内側で移動。矢印の端点は丸いハンドルで調整できます。',arrow:'始点から終点へドラッグして、力の矢印を描きます。Shiftで水平・垂直・45°にそろいます。',moment:'クリックで100×100の矢印を配置。中心から外へドラッグして大きさも決められます。回転方向・弧の長さは左で変更できます。',pen:'ドラッグしてグラフの曲線や自由な線を描きます。',text:'用紙をクリックして直接入力。Enterで改行、用紙の外をクリックするかCtrl/⌘ Enterで確定します。',dimension:'始点から終点へドラッグして、両端にバーのある寸法線を描きます。Shiftで水平・垂直・45°にそろいます。',line:'始点から終点へドラッグ。Shiftで角度をそろえられます。',ellipse:'ドラッグして囲みを描きます。Shiftを押すと正円になります。',rect:'ドラッグして四角を描きます。Shiftを押すと正方形になります。',eraser:'消したい書き込みをクリックまたはドラッグ。元のPDFは消えません。'};
 function update(){
  document.body.classList.toggle('has-document',!!state.pdf);
  const loaded=!!state.pdf,o=selected();
  document.querySelectorAll('[data-tool]').forEach(b=>{b.classList.toggle('active',b.dataset.tool===state.tool);b.setAttribute('aria-pressed',String(b.dataset.tool===state.tool));b.disabled=state.busy;});
  document.querySelectorAll('[data-color]').forEach(b=>{b.classList.toggle('active',b.dataset.color===state.color);b.setAttribute('aria-pressed',String(b.dataset.color===state.color));b.disabled=state.busy;});
  for(const id of ['savePdf','saveProject','zoomIn','zoomOut','fit'])$(id).disabled=!loaded||state.busy;
- for(const id of ['openPdf','welcomeOpen','demo','openProject','strokeWidth','dashed','fontSize','textWidth','rotation','sweep','cw','ccw','editText','duplicate','delete'])$(id).disabled=state.busy;
+ for(const id of ['openPdf','welcomeOpen','demo','openProject','dashed','fontSize','textWidth','rotation','sweep','cw','ccw','editText','duplicate','delete'])$(id).disabled=state.busy;
  $('undo').disabled=state.historyIndex===0||state.busy;$('redo').disabled=state.historyIndex>=state.history.length-1||state.busy;
  $('prevPage').disabled=!loaded||!state.page||state.busy;$('nextPage').disabled=!loaded||state.page===state.pdf.numPages-1||state.busy;
  $('pageLabel').textContent=loaded?`${state.page+1} / ${state.pdf.numPages}`:'— / —';$('pageCount').textContent=loaded?`${state.pdf.numPages}ページ`:'';
  $('momentOptions').hidden=state.tool!=='moment'&&o?.type!=='moment';$('textOptions').hidden=state.tool!=='text'&&o?.type!=='text';$('selectedActions').hidden=!o;$('editText').hidden=o?.type!=='text';
  $('fontValue').textContent=Number(state.fontSize.toFixed(1));$('textWidthValue').textContent=Math.round(state.textWidth);$('rotationValue').textContent=`${state.rotation}°`;
- for(const [key,id]of [['width','strokeWidth'],['fontSize','fontSize'],['textWidth','textWidth'],['sweep','sweep'],['rotation','rotation']])$(id).value=state[key];$('dashed').checked=state.dashed;
+ for(const [key,id]of [['fontSize','fontSize'],['textWidth','textWidth'],['sweep','sweep'],['rotation','rotation']])$(id).value=state[key];$('dashed').checked=state.dashed;
  $('cw').classList.toggle('chosen',state.clockwise);$('cw').setAttribute('aria-pressed',state.clockwise);$('ccw').classList.toggle('chosen',!state.clockwise);$('ccw').setAttribute('aria-pressed',!state.clockwise);
  $('toolHint').textContent=loaded?hints[state.tool]:'課題PDFを選択してください。元のPDFは変更されません。';
  $('saveStatus').textContent=loaded?(inlineEditor?'文字を入力中':signature()===state.saved?'保存済み':'未保存の編集あり'):'端末内で編集';
  ink.style.cursor=state.tool==='select'?'default':state.tool==='text'?'text':state.tool==='eraser'?'url("./eraser-cursor.svg") 6 25, crosshair':'crosshair';
 }
-function adopt(o){state.selected=o.id;state.color=o.color;state.width=o.width;state.dashed=!!o.dashed;if(o.type==='moment'){state.clockwise=o.clockwise;state.sweep=o.sweep;state.rotation=Math.round(o.angle*180/Math.PI);}if(o.type==='text'){state.fontSize=o.fontSize;state.textWidth=o.textWidth;}update();}
+function adopt(o){state.selected=o.id;state.color=o.color;state.width=2.4;state.dashed=!!o.dashed;if(o.type==='moment'){state.clockwise=o.clockwise;state.sweep=o.sweep;state.rotation=Math.round(o.angle*180/Math.PI);}if(o.type==='text'){state.fontSize=o.fontSize;state.textWidth=o.textWidth;}update();}
 function selectionFrame(o){
  const b=unrotatedBounds(o,ctx),pad=3/state.zoom,w=Math.max(b.w+2*pad,24/state.zoom),h=Math.max(b.h+2*pad,24/state.zoom);
  return{x:b.x+b.w/2-w/2,y:b.y+b.h/2-h/2,w,h};
@@ -101,7 +101,7 @@ function editText(o,p){
  if(inlineEditor)finishInline();
  const n=o||{type:'text',x:p.x,y:p.y,text:'',color:state.color,width:state.width,dashed:false,fontSize:state.fontSize,textWidth:Math.min(state.textWidth,Math.max(40,state.view.width-p.x))};
  textTarget=o?{id:o.id}:{object:n};const editor=document.createElement('textarea');inlineEditor=editor;editor.className='inline-text';editor.setAttribute('aria-label','用紙上の文字入力');editor.placeholder='ここに入力';editor.maxLength=10000;editor.value=n.text;
- const z=state.zoom,center=objectCenter(n,ctx);Object.assign(editor.style,{left:`${n.x*z}px`,top:`${n.y*z}px`,width:`${n.textWidth*z}px`,fontSize:`${n.fontSize*z}px`,color:n.color,lineHeight:'1.4',transformOrigin:`${(center.x-n.x)*z}px ${(center.y-n.y)*z}px`,transform:`rotate(${n.rotationRad||0}rad)`});
+ const z=state.zoom,center=objectCenter(n,ctx);Object.assign(editor.style,{opacity:'0.9',left:`${n.x*z}px`,top:`${n.y*z}px`,width:`${n.textWidth*z}px`,fontSize:`${n.fontSize*z}px`,color:n.color,lineHeight:'1.4',transformOrigin:`${(center.x-n.x)*z}px ${(center.y-n.y)*z}px`,transform:`rotate(${n.rotationRad||0}rad)`});
  $('paper').append(editor);const fitEditor=()=>{editor.style.height='auto';editor.style.height=`${Math.max(n.fontSize*z*1.4+6,editor.scrollHeight)}px`;};editor.oninput=fitEditor;fitEditor();
  editor.onblur=()=>finishInline();editor.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finishInline(true);}else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();finishInline();}};
  paint();update();editor.focus();if(o)editor.setSelectionRange(editor.value.length,editor.value.length);
@@ -150,17 +150,17 @@ ink.addEventListener('pointermove',event=>{
  }else if(g.kind==='endpoint'){const i=annotations().findIndex(o=>o.id===g.id),o=flattenLineRotation(g.original,ctx);o['x'+g.end]=p.x;o['y'+g.end]=p.y;if(i>=0)annotations()[i]=o;}
  else if(g.kind==='erase'){const o=topHit(p);if(o)state.annotations[state.page]=annotations().filter(x=>x.id!==o.id);}
  else if(state.draft){const o=state.draft;if(o.type==='pen'){const last=o.points.at(-1);if(Math.hypot(p.x-last.x,p.y-last.y)>.4&&o.points.length<50000)o.points.push(p);}
-  else if(o.type==='moment'){o.r=Math.max(2,Math.hypot(p.x-g.start.x,p.y-g.start.y));o.angle=Math.atan2(p.y-g.start.y,p.x-g.start.x);}
+  else if(o.type==='moment'){const distance=Math.hypot(p.x-g.start.x,p.y-g.start.y);if(distance*state.zoom>3)g.moved=true;if(g.moved){o.r=Math.max(2,distance);o.angle=Math.atan2(p.y-g.start.y,p.x-g.start.x);}}
   else{let dx=p.x-g.start.x,dy=p.y-g.start.y;if(event.shiftKey){if(o.type==='arrow'||o.type==='line'||o.type==='dimension'){const angle=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*Math.PI/4,len=Math.hypot(dx,dy);dx=len*Math.cos(angle);dy=len*Math.sin(angle);}else{const length=Math.max(Math.abs(dx),Math.abs(dy));dx=Math.sign(dx||1)*length;dy=Math.sign(dy||1)*length;}}o.x2=g.start.x+dx;o.y2=g.start.y+dy;}}
  paint();
 });
-function finishGesture(event,cancel=false){const g=state.gesture;if(!g||g.pointer!==event.pointerId)return;if(cancel){if(g.original){const i=annotations().findIndex(o=>o.id===g.id);if(i>=0)annotations()[i]=g.original;}}else if(state.draft){const o=state.draft;const valid=o.type==='pen'||(o.type==='moment'?o.r>=4:Math.hypot(o.x2-o.x1,o.y2-o.y1)>2);if(valid){annotations().push(o);state.selected=o.id;state.tool='select';}}
+function finishGesture(event,cancel=false){const g=state.gesture;if(!g||g.pointer!==event.pointerId)return;if(cancel){if(g.original){const i=annotations().findIndex(o=>o.id===g.id);if(i>=0)annotations()[i]=g.original;}}else if(state.draft){const o=state.draft;if(o.type==='moment'&&!g.moved)o.r=clickMomentRadius(o.width);const valid=o.type==='pen'||(o.type==='moment'?o.r>=4:Math.hypot(o.x2-o.x1,o.y2-o.y1)>2);if(valid){annotations().push(o);state.selected=o.type==='pen'?null:o.id;if(o.type!=='pen')state.tool='select';}}
  state.draft=null;state.gesture=null;try{ink.releasePointerCapture(event.pointerId);}catch{}if(g.kind==='resize'&&!cancel&&selected())adopt(selected());pushHistory();paint();}
 ink.addEventListener('pointerup',e=>finishGesture(e));ink.addEventListener('pointercancel',e=>finishGesture(e,true));
 ink.addEventListener('dblclick',event=>{if(state.tool!=='select'||state.busy)return;const o=topHit(position(event));if(o?.type==='text')editText(o);});
 $('editText').onclick=()=>{if(selected()?.type==='text')editText(selected());};
 function property(key,value){if(state.busy)return;state[key]=value;const o=selected();if(o){if(key==='rotation'&&o.type==='moment')o.angle=value*Math.PI/180;else if(key in o)o[key]=value;paint();}update();}
-for(const [key,id]of [['width','strokeWidth'],['fontSize','fontSize'],['textWidth','textWidth'],['rotation','rotation']]){$(id).oninput=e=>property(key,Number(e.target.value));$(id).onchange=()=>{if(selected())pushHistory();};}
+for(const [key,id]of [['fontSize','fontSize'],['textWidth','textWidth'],['rotation','rotation']]){$(id).oninput=e=>property(key,Number(e.target.value));$(id).onchange=()=>{if(selected())pushHistory();};}
 $('sweep').onchange=e=>{property('sweep',Number(e.target.value));if(selected())pushHistory();};$('dashed').onchange=e=>{property('dashed',e.target.checked);if(selected())pushHistory();};
 for(const [id,value]of [['cw',true],['ccw',false]])$(id).onclick=()=>{property('clockwise',value);if(selected())pushHistory();};
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{property('color',b.dataset.color);if(selected())pushHistory();});

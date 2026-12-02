@@ -1,4 +1,8 @@
 export const TAU=Math.PI*2;
+// Size uses the same paper coordinates as the other annotations (pixels at 100%).
+export function clickMomentRadius(width,size=100){
+ let lo=2,hi=size/2;for(let i=0;i<50;i++){const r=(lo+hi)/2,extent=r+Math.min(r*.55,Math.max(width*4,r*.28))+width;if(extent*2>size)hi=r;else lo=r;}return(lo+hi)/2;
+}
 export function wrapLines(ctx,text,width){
  const lines=[];for(const paragraph of text.split('\n')){let line='';for(const ch of paragraph){if(line&&ctx.measureText(line+ch).width>width){lines.push(line);line='';}line+=ch;}lines.push(line);}return lines;
 }
@@ -27,7 +31,7 @@ export function bounds(o,ctx){
 export function flattenLineRotation(o,ctx){const n=structuredClone(o),a=toWorld(o,{x:o.x1,y:o.y1},ctx),b=toWorld(o,{x:o.x2,y:o.y2},ctx);n.x1=a.x;n.y1=a.y;n.x2=b.x;n.y2=b.y;n.rotationRad=0;return n;}
 function head(ctx,x,y,angle,size){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-size*Math.cos(angle-.43),y-size*Math.sin(angle-.43));ctx.lineTo(x-size*Math.cos(angle+.43),y-size*Math.sin(angle+.43));ctx.closePath();ctx.fill();}
 export function drawObject(ctx,o){
- ctx.save();if(o.rotationRad){const center=objectCenter(o,ctx);ctx.translate(center.x,center.y);ctx.rotate(o.rotationRad);ctx.translate(-center.x,-center.y);}ctx.strokeStyle=o.color;ctx.fillStyle=o.color;ctx.lineWidth=o.width;ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash(o.dashed?[o.width*3,o.width*2]:[]);
+ ctx.save();ctx.globalAlpha=0.9;if(o.rotationRad){const center=objectCenter(o,ctx);ctx.translate(center.x,center.y);ctx.rotate(o.rotationRad);ctx.translate(-center.x,-center.y);}ctx.strokeStyle=o.color;ctx.fillStyle=o.color;ctx.lineWidth=o.width;ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash(o.dashed?[o.width*3,o.width*2]:[]);
  if(o.type==='pen'){ctx.beginPath();if(o.points.length===1){ctx.arc(o.points[0].x,o.points[0].y,o.width/2,0,TAU);ctx.fill();}else{o.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();}}
  else if(o.type==='dimension'){const segments=dimensionSegments(o);ctx.lineCap='butt';ctx.beginPath();ctx.moveTo(segments[0][0].x,segments[0][0].y);ctx.lineTo(segments[0][1].x,segments[0][1].y);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();for(const [a,b]of segments.slice(1)){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}ctx.stroke();}
  else if(o.type==='line'||o.type==='arrow'){
