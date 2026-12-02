@@ -27,7 +27,7 @@ function update(){
  $('prevPage').disabled=!loaded||!state.page||state.busy;$('nextPage').disabled=!loaded||state.page===state.pdf.numPages-1||state.busy;
  $('pageLabel').textContent=loaded?`${state.page+1} / ${state.pdf.numPages}`:'— / —';$('pageCount').textContent=loaded?`${state.pdf.numPages}ページ`:'';
  $('momentOptions').hidden=state.tool!=='moment'&&o?.type!=='moment';$('textOptions').hidden=state.tool!=='text'&&o?.type!=='text';$('selectedActions').hidden=!o;$('editText').hidden=o?.type!=='text';
- $('fontValue').textContent=Number(state.fontSize.toFixed(1));$('widthValue').textContent=Number(state.width.toFixed(1));$('textWidthValue').textContent=Math.round(state.textWidth);$('rotationValue').textContent=`${state.rotation}°`;
+ $('fontValue').textContent=Number(state.fontSize.toFixed(1));$('textWidthValue').textContent=Math.round(state.textWidth);$('rotationValue').textContent=`${state.rotation}°`;
  for(const [key,id]of [['width','strokeWidth'],['fontSize','fontSize'],['textWidth','textWidth'],['sweep','sweep'],['rotation','rotation']])$(id).value=state[key];$('dashed').checked=state.dashed;
  $('cw').classList.toggle('chosen',state.clockwise);$('cw').setAttribute('aria-pressed',state.clockwise);$('ccw').classList.toggle('chosen',!state.clockwise);$('ccw').setAttribute('aria-pressed',!state.clockwise);
  $('toolHint').textContent=loaded?hints[state.tool]:'課題PDFを選択してください。元のPDFは変更されません。';
