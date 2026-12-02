@@ -4,6 +4,12 @@
 
 **[スタンドアロン版をダウンロード（ZIP）](https://github.com/KeizoLiberalArtsLab/E001_BiomechSketch/releases/latest/download/BiomechSketch_Standalone.zip)**
 
+学生への配布用URL（コピー用）：
+
+```text
+https://github.com/KeizoLiberalArtsLab/E001_BiomechSketch/releases/latest/download/BiomechSketch_Standalone.zip
+```
+
 学生には上のリンクをそのまま渡してください。ZIPを「すべて展開」し、`Biomech_Sketch_Standalone.html` をMicrosoft EdgeまたはGoogle Chromeで開きます。インストール・ChatGPTアカウントは不要です。必要なライブラリ・使い方・ライセンスを同梱しています。
 
 バイオメカニクスの課題PDFに作図・記入し、提出用PDFを保存する学生向けWebアプリです。
