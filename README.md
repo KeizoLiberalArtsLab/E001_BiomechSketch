@@ -1,5 +1,11 @@
 # Biomech Sketch
 
+## 学生向けダウンロード（ChatGPTサインイン不要）
+
+**[スタンドアロン版をダウンロード（ZIP）](https://github.com/KeizoLiberalArtsLab/E001_BiomechSketch/releases/latest/download/BiomechSketch_Standalone.zip)**
+
+学生には上のリンクをそのまま渡してください。ZIPを「すべて展開」し、`Biomech_Sketch_Standalone.html` をMicrosoft EdgeまたはGoogle Chromeで開きます。インストール・ChatGPTアカウントは不要です。必要なライブラリ・使い方・ライセンスを同梱しています。
+
 バイオメカニクスの課題PDFに作図・記入し、提出用PDFを保存する学生向けWebアプリです。
 
 ## スタンドアロン版（ChatGPTログイン不要）
