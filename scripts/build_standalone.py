@@ -25,9 +25,11 @@ app=app.replace('isEvalSupported:false','isEvalSupported:false,useWorkerFetch:fa
 eraser='data:image/svg+xml;base64,'+base64.b64encode((d/'eraser-cursor.svg').read_bytes()).decode()
 app=app.replace('./eraser-cursor.svg',eraser)
 parts=[]
-for f in ['drawing.js','clipboard.js','pdf-export.js','pinch-zoom.js']:
- s=read(f);s=re.sub(r'^import .*\n','',s,flags=re.M);s=re.sub(r'\bexport (?=(?:async )?(?:function|const|class))','',s);parts.append(s)
-js='(async()=>{\nconst pdfjs=await(async()=>{'+pdf+'\n})();\n'+bootstrap+'\n'+'\n'.join(parts)+'\n'+app+'\n})().catch(e=>{console.error(e);alert("起動できませんでした。最新版のChromeまたはEdgeで開いてください。\\n"+e.message)});'
+for f in ['drawing.js','clipboard.js','pdf-export.js','pinch-zoom.js','aig-photo.js','aig-sketch-files.js']:
+ s=read(f).replace("import('./vendor/aig-heic/heic-to.js')",'loadEmbeddedHeic()');s=re.sub(r'^import .*\n','',s,flags=re.M);s=re.sub(r'\bexport (?=(?:async )?(?:function|const|class))','',s);parts.append(s)
+heic=read('vendor/aig-heic/heic-to.js')
+photo_bootstrap='const loadEmbeddedHeic=(()=>{let cached;return()=>{if(!cached){const url=URL.createObjectURL(new Blob([HEIC],{type:"text/javascript"}));cached=import(url).finally(()=>URL.revokeObjectURL(url));}return cached;};})();'.replace('HEIC',json.dumps(heic))
+js='(async()=>{\nconst pdfjs=await(async()=>{'+pdf+'\n})();\n'+bootstrap+'\n'+photo_bootstrap+'\n'+'\n'.join(parts)+'\n'+app+'\n})().catch(e=>{console.error(e);alert("起動できませんでした。最新版のChromeまたはEdgeで開いてください。\\n"+e.message)});'
 html=read('index.html');html=re.sub(r'<link rel="stylesheet"[^>]+>','<style>'+read('style.css')+'</style>',html)
 html=re.sub(r'<script src="vendor/pdf-lib[^>]+></script>',lambda m:'<script>'+safe(read('vendor/pdf-lib/dist/pdf-lib.min.js'))+'</script>',html)
 html=re.sub(r'<script type="module"[^>]*src="[^"]+"[^>]*></script>',lambda m:'<script type="module">'+safe(js)+'</script>',html)

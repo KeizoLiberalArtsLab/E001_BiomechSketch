@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {sourceKind,photosToPDF,validToken,validateBatch} from '../dist/aig-sketch-files.js';
+const file=(name,size=10)=>new File([new Uint8Array(size)],name);
+assert.equal(sourceKind([file('answer.PDF')]),'pdf');assert.equal(sourceKind([file('answer.biomech.json')]),'project');assert.equal(sourceKind([file('a.HEIC'),file('b.PNG')]),'photos');
+assert.throws(()=>sourceKind([file('a.pdf'),file('a.jpg')]));assert.throws(()=>validateBatch([]));assert.throws(()=>validateBatch(Array.from({length:51},()=>file('x.jpg'))));
+assert.equal(validToken('77aaa133-77ab-4019-8b8b-0123456789ab'),true);for(const bad of ['',null,'../../a','123'])assert.equal(validToken(bad),false);
+const sizes=[],draws=[];const doc={embedPng:async bytes=>({bytes}),addPage:size=>{sizes.push(size);return{drawImage:(image,rect)=>draws.push(rect)};},save:async()=>new Uint8Array([37,80,68,70])};
+const output=await photosToPDF([file('a.jpg'),file('b.heic')],{PDFDocument:{create:async()=>doc},photoPage:async()=>({width:1200,height:1600,source:new Blob(['pixels'])})});
+assert.equal(output.type,'application/pdf');assert.equal(output.name,'写真の答案.pdf');assert.deepEqual(sizes,[[600,800],[600,800]]);assert.deepEqual(draws[0],{x:0,y:0,width:600,height:800});
+const controller=new AbortController();controller.abort();await assert.rejects(()=>photosToPDF([file('a.jpg')],{PDFDocument:{create:async()=>doc},photoPage:async()=>{throw Error('should not decode');},signal:controller.signal}),{name:'AbortError'});
+console.log('Sketch import: file routing, batch limits, random token validation, photo order/aspect preservation and cancellation passed');

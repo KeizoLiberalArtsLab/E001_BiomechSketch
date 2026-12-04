@@ -1,8 +1,10 @@
-import {AnnotationClipboard,handleAnnotationClipboardShortcut,handleAnnotationClipboardEvent} from './clipboard.js?v=20261205-dashed-line';
-import {installPinchZoom,installBrowserPinchGuard} from './pinch-zoom.js?v=20261205-dashed-line';
+import {photoPage} from './aig-photo.js';
+import {sourceKind,photosToPDF} from './aig-sketch-files.js';
+import {AnnotationClipboard,handleAnnotationClipboardShortcut,handleAnnotationClipboardEvent} from './clipboard.js?v=20261205-photo-pdf';
+import {installPinchZoom,installBrowserPinchGuard} from './pinch-zoom.js?v=20261205-photo-pdf';
 import * as pdfjs from './vendor/pdfjs-dist/build/pdf.mjs';
-import {drawObject,clickMomentRadius,bounds,translate,hit,validateAnnotation,resizeFromCorner,frameBounds,unrotatedBounds,toWorld,objectCenter,rotateObject,flattenLineRotation} from './drawing.js?v=20261205-dashed-line';
-import {exportAnnotatedPDF} from './pdf-export.js?v=20261205-dashed-line';
+import {drawObject,clickMomentRadius,bounds,translate,hit,validateAnnotation,resizeFromCorner,frameBounds,unrotatedBounds,toWorld,objectCenter,rotateObject,flattenLineRotation} from './drawing.js?v=20261205-photo-pdf';
+import {exportAnnotatedPDF} from './pdf-export.js?v=20261205-photo-pdf';
 pdfjs.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs-dist/build/pdf.worker.mjs',import.meta.url).href;
 const $=id=>document.getElementById(id),ink=$('inkCanvas'),ctx=ink.getContext('2d');
 const state={bytes:null,pdf:null,name:'',page:0,annotations:[],tool:'select',color:'#d33d46',width:2.4,fontSize:14,textWidth:180,clockwise:false,sweep:180,rotation:90,selected:null,zoom:1,autoFit:true,view:null,rendering:false,busy:false,gesture:null,draft:null,history:[],historyIndex:0,saved:''};
@@ -177,7 +179,7 @@ for(const [id,factor]of [['zoomIn',1.25],['zoomOut',.8]])$(id).onclick=()=>{if(!
 let resizeTimer;new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state.autoFit&&state.pdf&&!state.busy&&!state.gesture)render();},140);}).observe($('canvasArea'));
 async function choosePDF(){if(state.busy||!await confirmReplace())return;$('pdfInput').value='';$('pdfInput').click();}
 $('openPdf').onclick=choosePDF;$('welcomeOpen').onclick=choosePDF;
-$('pdfInput').onchange=e=>{const file=e.target.files[0];if(file)withBusy(async()=>{if(file.size>50*1024*1024)throw Error('PDFは50 MBまで対応しています。');await loadPDF(new Uint8Array(await file.arrayBuffer()),file.name);});};
+$('pdfInput').onchange=e=>{const files=Array.from(e.target.files);if(files.length)withBusy(async()=>{const kind=sourceKind(files);if(kind==='project')throw Error('編集データは「編集データを開く」から選んでください。');const file=kind==='photos'?await photosToPDF(files,{PDFDocument:PDFLib.PDFDocument,photoPage,onProgress:(i,n)=>toast(`写真を端末内でPDFへ変換しています… ${i} / ${n}枚`)}):files[0];if(file.size>50*1024*1024)throw Error('PDFは50 MBまで対応しています。');await loadPDF(new Uint8Array(await file.arrayBuffer()),file.name);});};
 $('demo').onclick=()=>withBusy(async()=>{if(!await confirmReplace())return;const doc=await PDFLib.PDFDocument.create();doc.addPage([841.89,595.276]);await loadPDF(await doc.save(),'練習用紙.pdf');});
 $('savePdf').onclick=()=>withBusy(async()=>{
  if(state.gesture)return;const sig=signature();const bytes=await exportAnnotatedPDF(state.bytes,state.annotations,state.pdf,PDFLib,(i,n)=>{$('savePdf').textContent=`PDFを作成中 ${i}/${n}`;});

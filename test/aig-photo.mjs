@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {photoFormat,previewSize,photoPage,MAX_PHOTO_BYTES} from '../dist/aig-photo.js';
+const blob=bytes=>new Blob([new Uint8Array(bytes)]);
+assert.equal(await photoFormat(blob([255,216,255,0])),'jpeg');
+assert.equal(await photoFormat(blob([137,80,78,71,13,10,26,10])),'png');
+assert.equal(await photoFormat(new Blob(['RIFFxxxxWEBP'])),'webp');
+assert.equal(await photoFormat(new Blob(['\0\0\0\x18ftypheic\0\0\0\0mif1'])),'heic');
+assert.equal(await photoFormat(new Blob(['\0\0\0\x18ftypmif1\0\0\0\0heix'])),'heic');
+assert.equal(await photoFormat(new Blob(['\0\0\0\x18ftypmif1\0\0\0\0xxxx'])),'heif');
+assert.equal(await photoFormat(new Blob(['\0\0\0\x18ftypavif\0\0\0\0mif1'])),null);
+assert.equal(await photoFormat(new Blob(['<svg onload="bad">'],{type:'image/png'})),null);
+assert.equal(await photoFormat(new Blob(['%PDF-1.7'])),null);
+assert.deepEqual(previewSize(4000,3000),{width:1600,height:1200});assert.deepEqual(previewSize(3000,4000),{width:1200,height:1600});assert.deepEqual(previewSize(800,600),{width:800,height:600});
+assert.throws(()=>previewSize(10000,10000));assert.throws(()=>previewSize(0,4));
+await assert.rejects(()=>photoPage(new Blob([])));
+await assert.rejects(()=>photoPage(new Blob([new Uint8Array(MAX_PHOTO_BYTES+1)])));
+console.log('Photo: byte signatures, HEIF brands, spoofed MIME rejection, portrait/landscape sizing and size limits passed');
