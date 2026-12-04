@@ -10,8 +10,10 @@ for(const o of [line,{...common,type:'text',x:10,y:20,text:'直接入力のテ�
  const r=rotateObject(o,.73);assert.ok(validateAnnotation(r));
  const p={x:33,y:27},q=toLocal(r,toWorld(r,p,ctx),ctx);assert.ok(Math.abs(q.x-p.x)<1e-8&&Math.abs(q.y-p.y)<1e-8);
  const b=bounds(r,ctx);assert.ok(b.w>0&&b.h>0);
- const anchor={x:0,y:0},scaled=resizeFromCorner(r,anchor,{x:100,y:100},{x:200,y:200});
- const n=toWorld(scaled,{x:p.x*2,y:p.y*2},ctx),old=toWorld(r,p,ctx);assert.ok(Math.abs(n.x-old.x*2)<1e-8&&Math.abs(n.y-old.y*2)<1e-8);
+ if(r.type!=='text'){
+  const anchor={x:0,y:0},scaled=resizeFromCorner(r,anchor,{x:100,y:100},{x:200,y:200},ctx);
+  const n=toWorld(scaled,{x:p.x*2,y:p.y*2},ctx),old=toWorld(r,p,ctx);assert.ok(Math.abs(n.x-old.x*2)<1e-8&&Math.abs(n.y-old.y*2)<1e-8);
+ }
  assert.ok(validateAnnotation(rotateObject(r,Math.PI*10)));
 }
 assert.equal(line.rotationRad,undefined);

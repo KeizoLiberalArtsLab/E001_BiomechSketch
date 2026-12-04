@@ -1,7 +1,7 @@
-import {installPinchZoom,installBrowserPinchGuard} from './pinch-zoom.js?v=20261201-tool-labels';
+import {installPinchZoom,installBrowserPinchGuard} from './pinch-zoom.js?v=20261204-text-frame-width';
 import * as pdfjs from './vendor/pdfjs-dist/build/pdf.mjs';
-import {drawObject,clickMomentRadius,bounds,translate,hit,validateAnnotation,resizeFromCorner,unrotatedBounds,toWorld,objectCenter,rotateObject,flattenLineRotation} from './drawing.js?v=20261201-tool-labels';
-import {exportAnnotatedPDF} from './pdf-export.js?v=20261201-tool-labels';
+import {drawObject,clickMomentRadius,bounds,translate,hit,validateAnnotation,resizeFromCorner,frameBounds,unrotatedBounds,toWorld,objectCenter,rotateObject,flattenLineRotation} from './drawing.js?v=20261204-text-frame-width';
+import {exportAnnotatedPDF} from './pdf-export.js?v=20261204-text-frame-width';
 pdfjs.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs-dist/build/pdf.worker.mjs',import.meta.url).href;
 const $=id=>document.getElementById(id),ink=$('inkCanvas'),ctx=ink.getContext('2d');
 const state={bytes:null,pdf:null,name:'',page:0,annotations:[],tool:'select',color:'#d33d46',width:2.4,dashed:false,fontSize:14,textWidth:180,clockwise:false,sweep:180,rotation:90,selected:null,zoom:1,autoFit:true,view:null,rendering:false,busy:false,gesture:null,draft:null,history:[],historyIndex:0,saved:''};
@@ -15,7 +15,7 @@ function download(bytes,name,type){const url=URL.createObjectURL(new Blob([bytes
 function pushHistory(){const sig=signature();if(state.history[state.historyIndex]===sig){update();return;}state.history.splice(state.historyIndex+1);state.history.push(sig);if(state.history.length>100)state.history.shift();state.historyIndex=state.history.length-1;update();}
 function historyMove(delta){if(state.busy||state.gesture)return;const i=state.historyIndex+delta;if(i<0||i>=state.history.length)return;state.historyIndex=i;state.annotations=JSON.parse(state.history[i]);state.selected=null;paint();update();}
 function setTool(tool){if(state.busy)return;state.tool=tool;state.selected=null;paint();update();}
-const hints={select:'上の丸いハンドルで回転（Shiftで15°刻み）、四隅で拡大縮小、内側で移動。矢印の端点は丸いハンドルで調整できます。',arrow:'始点から終点へドラッグして、力の矢印を描きます。Shiftで水平・垂直・45°にそろいます。',moment:'クリックで100×100の矢印を配置。中心から外へドラッグして大きさも決められます。回転方向・弧の長さは左で変更できます。',pen:'ドラッグしてグラフの曲線や自由な線を描きます。',text:'用紙をクリックして直接入力。Enterで改行、用紙の外をクリックするかCtrl/⌘ Enterで確定します。',dimension:'始点から終点へドラッグして、両端にバーのある寸法線を描きます。Shiftで水平・垂直・45°にそろいます。',line:'始点から終点へドラッグ。Shiftで角度をそろえられます。',ellipse:'ドラッグして囲みを描きます。Shiftを押すと正円になります。',rect:'ドラッグして四角を描きます。Shiftを押すと正方形になります。',eraser:'消したい書き込みをクリックまたはドラッグ。元のPDFは消えません。'};
+const hints={select:'上の丸いハンドルで回転（Shiftで15°刻み）、文字は四隅で枠の横幅を変更（文字サイズ固定）。図形は四隅で拡大縮小、内側で移動。矢印の端点は丸いハンドルで調整できます。',arrow:'始点から終点へドラッグして、力の矢印を描きます。Shiftで水平・垂直・45°にそろいます。',moment:'クリックで100×100の矢印を配置。中心から外へドラッグして大きさも決められます。回転方向・弧の長さは左で変更できます。',pen:'ドラッグしてグラフの曲線や自由な線を描きます。',text:'用紙をクリックして直接入力。Enterで改行、用紙の外をクリックするかCtrl/⌘ Enterで確定します。確定後は四隅の□で枠の横幅を調整できます。',dimension:'始点から終点へドラッグして、両端にバーのある寸法線を描きます。Shiftで水平・垂直・45°にそろいます。',line:'始点から終点へドラッグ。Shiftで角度をそろえられます。',ellipse:'ドラッグして囲みを描きます。Shiftを押すと正円になります。',rect:'ドラッグして四角を描きます。Shiftを押すと正方形になります。',eraser:'消したい書き込みをクリックまたはドラッグ。元のPDFは消えません。'};
 function update(){
  document.body.classList.toggle('has-document',!!state.pdf);
  const loaded=!!state.pdf,o=selected();
@@ -36,14 +36,14 @@ function update(){
 }
 function adopt(o){state.selected=o.id;state.color=o.color;state.width=2.4;state.dashed=!!o.dashed;if(o.type==='moment'){state.clockwise=o.clockwise;state.sweep=o.sweep;state.rotation=Math.round(o.angle*180/Math.PI);}if(o.type==='text'){state.fontSize=o.fontSize;state.textWidth=o.textWidth;}update();}
 function selectionFrame(o){
- const b=unrotatedBounds(o,ctx),pad=3/state.zoom,w=Math.max(b.w+2*pad,24/state.zoom),h=Math.max(b.h+2*pad,24/state.zoom);
+ const b=frameBounds(o,ctx),pad=3/state.zoom,w=Math.max(b.w+2*pad,24/state.zoom),h=Math.max(b.h+2*pad,24/state.zoom);
  return{x:b.x+b.w/2-w/2,y:b.y+b.h/2-h/2,w,h};
 }
 function cornerHandles(o){const b=selectionFrame(o);return[
  {x:b.x,y:b.y,anchor:{x:b.x+b.w,y:b.y+b.h},cursor:'nwse-resize'},
  {x:b.x+b.w,y:b.y,anchor:{x:b.x,y:b.y+b.h},cursor:'nesw-resize'},
  {x:b.x+b.w,y:b.y+b.h,anchor:{x:b.x,y:b.y},cursor:'nwse-resize'},
- {x:b.x,y:b.y+b.h,anchor:{x:b.x+b.w,y:b.y},cursor:'nesw-resize'}].map(h=>({...h,...toWorld(o,h,ctx),anchor:toWorld(o,h.anchor,ctx)}));}
+ {x:b.x,y:b.y+b.h,anchor:{x:b.x+b.w,y:b.y},cursor:'nesw-resize'}].map(h=>({...h,...toWorld(o,h,ctx),anchor:toWorld(o,h.anchor,ctx),cursor:o.type==='text'?['ew-resize','nwse-resize','ns-resize','nesw-resize'][((Math.round((o.rotationRad||0)/(Math.PI/4))%4)+4)%4]:h.cursor}));}
 function cornerAt(p,touch=false){const o=selected();return o&&cornerHandles(o).find(h=>Math.abs(p.x-h.x)<(touch?15:8)/state.zoom&&Math.abs(p.y-h.y)<(touch?15:8)/state.zoom);}
 function rotationHandle(o){
  const b=selectionFrame(o),base=toWorld(o,{x:b.x+b.w/2,y:b.y},ctx),tip=toWorld(o,{x:b.x+b.w/2,y:b.y-30/state.zoom},ctx);
@@ -144,7 +144,7 @@ ink.addEventListener('pointerdown',event=>{
 ink.addEventListener('pointermove',event=>{
  const g=state.gesture;if(!g){if(state.tool==='select'&&state.view&&!state.busy){const p=position(event),corner=cornerAt(p);ink.style.cursor=rotationAt(p)?'grab':corner?.cursor||(topHit(p)?'move':'default');}return;}if(g.pointer!==event.pointerId)return;const p=position(event);
  if(g.kind==='rotate'){let delta=Math.atan2(p.y-g.center.y,p.x-g.center.x)-g.startAngle;if(event.shiftKey){const base=g.original.rotationRad||0;delta=Math.round((base+delta)/(Math.PI/12))*(Math.PI/12)-base;}const i=annotations().findIndex(o=>o.id===g.id);if(i>=0)annotations()[i]=rotateObject(g.original,delta);}
- else if(g.kind==='resize'){const i=annotations().findIndex(o=>o.id===g.id);if(i>=0)annotations()[i]=resizeFromCorner(g.original,g.anchor,g.corner,p);}
+ else if(g.kind==='resize'){const i=annotations().findIndex(o=>o.id===g.id);if(i>=0)annotations()[i]=resizeFromCorner(g.original,g.anchor,g.corner,p,ctx);}
  else if(g.kind==='move'){
   const dx=p.x-g.start.x,dy=p.y-g.start.y;const i=annotations().findIndex(o=>o.id===g.id);if(i>=0)annotations()[i]=translate(g.original,dx,dy);
  }else if(g.kind==='endpoint'){const i=annotations().findIndex(o=>o.id===g.id),o=flattenLineRotation(g.original,ctx);o['x'+g.end]=p.x;o['y'+g.end]=p.y;if(i>=0)annotations()[i]=o;}

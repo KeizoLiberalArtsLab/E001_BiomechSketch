@@ -18,6 +18,11 @@ export function unrotatedBounds(o,ctx){
  if(o.type==='text'){const lines=textLines(ctx,o);return{x:o.x,y:o.y,w:Math.max(20,...lines.map(l=>ctx.measureText(l).width)),h:lines.length*o.fontSize*1.4};}
  const pad=o.type==='arrow'?Math.max(12,2*Math.max(9,o.width*4)*Math.sin(.43)+o.width/2):3;return{x:Math.min(o.x1,o.x2)-pad,y:Math.min(o.y1,o.y2)-pad,w:Math.abs(o.x2-o.x1)+pad*2,h:Math.abs(o.y2-o.y1)+pad*2};
 }
+// Text frame width is independent of its glyph bounds. Keep the glyph-based
+// rotation centre unchanged so existing saved, rotated text does not move.
+export function frameBounds(o,ctx){
+ const b=unrotatedBounds(o,ctx);if(o.type==='text')b.w=o.textWidth;return b;
+}
 export function objectCenter(o,ctx){const b=unrotatedBounds(o,ctx);return{x:b.x+b.w/2,y:b.y+b.h/2};}
 export function rotatePoint(p,center,angle){const c=Math.cos(angle),s=Math.sin(angle),x=p.x-center.x,y=p.y-center.y;return{x:center.x+x*c-y*s,y:center.y+x*s+y*c};}
 export function toWorld(o,p,ctx){return rotatePoint(p,objectCenter(o,ctx),o.rotationRad||0);}
@@ -62,7 +67,7 @@ export function drawObject(ctx,o){
  ctx.restore();
 }
 export function translate(o,dx,dy){const n=structuredClone(o);if(n.points)n.points=n.points.map(p=>({x:p.x+dx,y:p.y+dy}));else if(n.type==='text'||n.type==='moment'){n.x+=dx;n.y+=dy;}else{n.x1+=dx;n.x2+=dx;n.y1+=dy;n.y2+=dy;}return n;}
-export function hit(o,p,ctx){p=toLocal(o,p,ctx);const b=unrotatedBounds(o,ctx);if(p.x<b.x-5||p.y<b.y-5||p.x>b.x+b.w+5||p.y>b.y+b.h+5)return false;if(o.type==='line'||o.type==='arrow'){const dx=o.x2-o.x1,dy=o.y2-o.y1,len=dx*dx+dy*dy,t=Math.max(0,Math.min(1,((p.x-o.x1)*dx+(p.y-o.y1)*dy)/(len||1)));return Math.hypot(p.x-o.x1-t*dx,p.y-o.y1-t*dy)<Math.max(8,o.width*2);}return true;}
+export function hit(o,p,ctx){p=toLocal(o,p,ctx);const b=frameBounds(o,ctx);if(p.x<b.x-5||p.y<b.y-5||p.x>b.x+b.w+5||p.y>b.y+b.h+5)return false;if(o.type==='line'||o.type==='arrow'){const dx=o.x2-o.x1,dy=o.y2-o.y1,len=dx*dx+dy*dy,t=Math.max(0,Math.min(1,((p.x-o.x1)*dx+(p.y-o.y1)*dy)/(len||1)));return Math.hypot(p.x-o.x1-t*dx,p.y-o.y1-t*dy)<Math.max(8,o.width*2);}return true;}
 export function validateAnnotation(o){
  if(!o||typeof o.id!=='string'||o.id.length>100||!o.id||!['pen','arrow','line','dimension','moment','text','ellipse','rect'].includes(o.type)||!/^#[0-9a-f]{6}$/i.test(o.color)||!Number.isFinite(o.width)||o.width<.5||o.width>20)return false;
  const num=x=>Number.isFinite(x)&&Math.abs(x)<1e6;
@@ -73,18 +78,33 @@ export function validateAnnotation(o){
  return ['x1','x2','y1','y2'].every(k=>num(o[k]));
 }
 
-// Corner resizing preserves proportions, including circular moment arrows and text.
-export function resizeFromCorner(o,anchor,corner,pointer){
+// Text handles change only frame width. Vertical motion does not change font size;
+// wrapping determines height. Preserve the opposite horizontal edge in world space.
+export function resizeTextFrame(o,anchor,corner,pointer,ctx){
+ const angle=o.rotationRad||0,c=Math.cos(angle),s=Math.sin(angle);
+ const side=(corner.x-anchor.x)*c+(corner.y-anchor.y)*s<0?-1:1;
+ const delta=(pointer.x-corner.x)*c+(pointer.y-corner.y)*s;
+ const n=structuredClone(o);n.textWidth=Math.max(20,Math.min(999999,o.textWidth+side*delta));
+ const top=angle?toWorld(o,{x:o.x,y:o.y},ctx):{x:o.x,y:o.y};
+ const shift=side<0?o.textWidth-n.textWidth:0;
+ const target={x:top.x+c*shift,y:top.y+s*shift};
+ if(angle){
+  const center=objectCenter(n,ctx),dx=center.x-n.x,dy=center.y-n.y;
+  n.x=target.x-dx+c*dx-s*dy;n.y=target.y-dy+s*dx+c*dy;
+ }else{n.x=target.x;n.y=target.y;}
+ return n;
+}
+// Other drawings keep their existing proportional resizing behavior.
+export function resizeFromCorner(o,anchor,corner,pointer,ctx){
+ if(o.type==='text')return resizeTextFrame(o,anchor,corner,pointer,ctx);
  const vx=corner.x-anchor.x,vy=corner.y-anchor.y;
  let factor=((pointer.x-anchor.x)*vx+(pointer.y-anchor.y)*vy)/(vx*vx+vy*vy||1);
  let min=Math.max(.05,.5/o.width),max=Math.min(20,20/o.width);
- if(o.type==='text'){min=Math.max(min,6/o.fontSize,20/o.textWidth);max=Math.min(max,80/o.fontSize);}
  if(o.type==='moment')min=Math.max(min,2/o.r);
  factor=Math.max(min,Math.min(max,factor));
  const n=structuredClone(o),x=v=>anchor.x+(v-anchor.x)*factor,y=v=>anchor.y+(v-anchor.y)*factor;
  n.width=o.width*factor;
  if(o.type==='pen')n.points=o.points.map(p=>({x:x(p.x),y:y(p.y)}));
- else if(o.type==='text'){n.x=x(o.x);n.y=y(o.y);n.fontSize=o.fontSize*factor;n.textWidth=o.textWidth*factor;}
  else if(o.type==='moment'){n.x=x(o.x);n.y=y(o.y);n.r=o.r*factor;}
  else{n.x1=x(o.x1);n.y1=y(o.y1);n.x2=x(o.x2);n.y2=y(o.y2);}
  return n;
