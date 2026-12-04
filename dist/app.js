@@ -1,11 +1,13 @@
-import {installPinchZoom,installBrowserPinchGuard} from './pinch-zoom.js?v=20261204-text-frame-width';
+import {AnnotationClipboard,handleAnnotationClipboardShortcut,handleAnnotationClipboardEvent} from './clipboard.js?v=20261204-copy-paste';
+import {installPinchZoom,installBrowserPinchGuard} from './pinch-zoom.js?v=20261204-copy-paste';
 import * as pdfjs from './vendor/pdfjs-dist/build/pdf.mjs';
-import {drawObject,clickMomentRadius,bounds,translate,hit,validateAnnotation,resizeFromCorner,frameBounds,unrotatedBounds,toWorld,objectCenter,rotateObject,flattenLineRotation} from './drawing.js?v=20261204-text-frame-width';
-import {exportAnnotatedPDF} from './pdf-export.js?v=20261204-text-frame-width';
+import {drawObject,clickMomentRadius,bounds,translate,hit,validateAnnotation,resizeFromCorner,frameBounds,unrotatedBounds,toWorld,objectCenter,rotateObject,flattenLineRotation} from './drawing.js?v=20261204-copy-paste';
+import {exportAnnotatedPDF} from './pdf-export.js?v=20261204-copy-paste';
 pdfjs.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs-dist/build/pdf.worker.mjs',import.meta.url).href;
 const $=id=>document.getElementById(id),ink=$('inkCanvas'),ctx=ink.getContext('2d');
 const state={bytes:null,pdf:null,name:'',page:0,annotations:[],tool:'select',color:'#d33d46',width:2.4,dashed:false,fontSize:14,textWidth:180,clockwise:false,sweep:180,rotation:90,selected:null,zoom:1,autoFit:true,view:null,rendering:false,busy:false,gesture:null,draft:null,history:[],historyIndex:0,saved:''};
 let renderTask=null,renderToken=0,toastTimer=null,textTarget=null,inlineEditor=null;
+const annotationClipboard=new AnnotationClipboard();
 const annotations=()=>state.annotations[state.page]||[];
 const selected=()=>annotations().find(o=>o.id===state.selected);
 const signature=()=>JSON.stringify(state.annotations);
@@ -165,7 +167,10 @@ $('sweep').onchange=e=>{property('sweep',Number(e.target.value));if(selected())p
 for(const [id,value]of [['cw',true],['ccw',false]])$(id).onclick=()=>{property('clockwise',value);if(selected())pushHistory();};
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{property('color',b.dataset.color);if(selected())pushHistory();});
 function removeSelected(){if(!selected()||state.busy)return;state.annotations[state.page]=annotations().filter(o=>o.id!==state.selected);state.selected=null;pushHistory();paint();}
-$('delete').onclick=removeSelected;$('duplicate').onclick=()=>{const o=selected();if(!o||state.busy)return;const n=translate(o,15,15);n.id=crypto.randomUUID();annotations().push(n);adopt(n);pushHistory();paint();};
+function clipboardActions(){return {clipboard:annotationClipboard,getSelected:selected,canEdit:()=>!!state.pdf&&!state.busy&&!state.gesture&&!state.rendering&&!inlineEditor&&!document.querySelector('dialog[open]'),hasTextSelection:()=>!!window.getSelection()?.toString(),onCopy:()=>toast('書き込みをコピーしました。Ctrl/⌘ Vで貼り付けられます。'),insert:insertAnnotation};}
+for(const type of ['copy','paste'])window.addEventListener(type,event=>handleAnnotationClipboardEvent(event,clipboardActions()));
+function insertAnnotation(n){annotations().push(n);state.tool='select';adopt(n);pushHistory();paint();}
+$('delete').onclick=removeSelected;$('duplicate').onclick=()=>{const o=selected();if(!o||state.busy)return;const n=translate(o,15,15);n.id=crypto.randomUUID();insertAnnotation(n);};
 $('undo').onclick=()=>historyMove(-1);$('redo').onclick=()=>historyMove(1);
 for(const [id,delta]of [['prevPage',-1],['nextPage',1]])$(id).onclick=()=>{if(state.busy||state.gesture)return;state.page+=delta;state.selected=null;render();update();};
 for(const [id,factor]of [['zoomIn',1.25],['zoomOut',.8]])$(id).onclick=()=>{if(!state.pdf||state.busy)return;state.zoom=Math.max(.2,Math.min(3,state.zoom*factor));state.autoFit=false;render();};$('fit').onclick=()=>{state.autoFit=true;render();};
@@ -192,7 +197,8 @@ $('projectInput').onchange=e=>{const file=e.target.files[0];if(file)withBusy(asy
 $('help').onclick=()=>$('helpDialog').showModal();$('closeHelp').onclick=()=>$('helpDialog').close();
 window.addEventListener('beforeunload',event=>{if(state.pdf&&(inlineEditor||signature()!==state.saved)){event.preventDefault();event.returnValue='';}});
 window.addEventListener('keydown',event=>{
- if(document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)||state.busy)return;
+ if(document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)||document.activeElement?.isContentEditable||state.busy)return;
+ if(handleAnnotationClipboardShortcut(event,clipboardActions()))return;
  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();historyMove(event.shiftKey?1:-1);return;}
  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='y'){event.preventDefault();historyMove(1);return;}
  if(event.ctrlKey||event.metaKey||event.altKey)return;

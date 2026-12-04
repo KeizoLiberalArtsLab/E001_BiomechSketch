@@ -1,4 +1,4 @@
-import {drawObject} from './drawing.js?v=20261204-text-frame-width';
+import {drawObject} from './drawing.js?v=20261204-copy-paste';
 export function imageToPDFMatrix(transform,width,height){
  const [a,b,c,d,e,f]=transform,det=a*d-b*c;
  if(Math.abs(det)<1e-10)throw Error('PDFの座標変換に失敗しました。');
