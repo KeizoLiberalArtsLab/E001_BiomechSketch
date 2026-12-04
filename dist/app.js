@@ -1,11 +1,11 @@
-import {AnnotationClipboard,handleAnnotationClipboardShortcut,handleAnnotationClipboardEvent} from './clipboard.js?v=20261204-copy-paste';
-import {installPinchZoom,installBrowserPinchGuard} from './pinch-zoom.js?v=20261204-copy-paste';
+import {AnnotationClipboard,handleAnnotationClipboardShortcut,handleAnnotationClipboardEvent} from './clipboard.js?v=20261205-dashed-line';
+import {installPinchZoom,installBrowserPinchGuard} from './pinch-zoom.js?v=20261205-dashed-line';
 import * as pdfjs from './vendor/pdfjs-dist/build/pdf.mjs';
-import {drawObject,clickMomentRadius,bounds,translate,hit,validateAnnotation,resizeFromCorner,frameBounds,unrotatedBounds,toWorld,objectCenter,rotateObject,flattenLineRotation} from './drawing.js?v=20261204-copy-paste';
-import {exportAnnotatedPDF} from './pdf-export.js?v=20261204-copy-paste';
+import {drawObject,clickMomentRadius,bounds,translate,hit,validateAnnotation,resizeFromCorner,frameBounds,unrotatedBounds,toWorld,objectCenter,rotateObject,flattenLineRotation} from './drawing.js?v=20261205-dashed-line';
+import {exportAnnotatedPDF} from './pdf-export.js?v=20261205-dashed-line';
 pdfjs.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs-dist/build/pdf.worker.mjs',import.meta.url).href;
 const $=id=>document.getElementById(id),ink=$('inkCanvas'),ctx=ink.getContext('2d');
-const state={bytes:null,pdf:null,name:'',page:0,annotations:[],tool:'select',color:'#d33d46',width:2.4,dashed:false,fontSize:14,textWidth:180,clockwise:false,sweep:180,rotation:90,selected:null,zoom:1,autoFit:true,view:null,rendering:false,busy:false,gesture:null,draft:null,history:[],historyIndex:0,saved:''};
+const state={bytes:null,pdf:null,name:'',page:0,annotations:[],tool:'select',color:'#d33d46',width:2.4,fontSize:14,textWidth:180,clockwise:false,sweep:180,rotation:90,selected:null,zoom:1,autoFit:true,view:null,rendering:false,busy:false,gesture:null,draft:null,history:[],historyIndex:0,saved:''};
 let renderTask=null,renderToken=0,toastTimer=null,textTarget=null,inlineEditor=null;
 const annotationClipboard=new AnnotationClipboard();
 const annotations=()=>state.annotations[state.page]||[];
@@ -17,26 +17,26 @@ function download(bytes,name,type){const url=URL.createObjectURL(new Blob([bytes
 function pushHistory(){const sig=signature();if(state.history[state.historyIndex]===sig){update();return;}state.history.splice(state.historyIndex+1);state.history.push(sig);if(state.history.length>100)state.history.shift();state.historyIndex=state.history.length-1;update();}
 function historyMove(delta){if(state.busy||state.gesture)return;const i=state.historyIndex+delta;if(i<0||i>=state.history.length)return;state.historyIndex=i;state.annotations=JSON.parse(state.history[i]);state.selected=null;paint();update();}
 function setTool(tool){if(state.busy)return;state.tool=tool;state.selected=null;paint();update();}
-const hints={select:'上の丸いハンドルで回転（Shiftで15°刻み）、文字は四隅で枠の横幅を変更（文字サイズ固定）。図形は四隅で拡大縮小、内側で移動。矢印の端点は丸いハンドルで調整できます。',arrow:'始点から終点へドラッグして、力の矢印を描きます。Shiftで水平・垂直・45°にそろいます。',moment:'クリックで100×100の矢印を配置。中心から外へドラッグして大きさも決められます。回転方向・弧の長さは左で変更できます。',pen:'ドラッグしてグラフの曲線や自由な線を描きます。',text:'用紙をクリックして直接入力。Enterで改行、用紙の外をクリックするかCtrl/⌘ Enterで確定します。確定後は四隅の□で枠の横幅を調整できます。',dimension:'始点から終点へドラッグして、両端にバーのある寸法線を描きます。Shiftで水平・垂直・45°にそろいます。',line:'始点から終点へドラッグ。Shiftで角度をそろえられます。',ellipse:'ドラッグして囲みを描きます。Shiftを押すと正円になります。',rect:'ドラッグして四角を描きます。Shiftを押すと正方形になります。',eraser:'消したい書き込みをクリックまたはドラッグ。元のPDFは消えません。'};
+const hints={select:'上の丸いハンドルで回転（Shiftで15°刻み）、文字は四隅で枠の横幅を変更（文字サイズ固定）。図形は四隅で拡大縮小、内側で移動。矢印の端点は丸いハンドルで調整できます。',arrow:'始点から終点へドラッグして、力の矢印を描きます。Shiftで水平・垂直・45°にそろいます。',moment:'クリックで100×100の矢印を配置。中心から外へドラッグして大きさも決められます。回転方向・弧の長さは左で変更できます。',pen:'ドラッグしてグラフの曲線や自由な線を描きます。',text:'用紙をクリックして直接入力。Enterで改行、用紙の外をクリックするかCtrl/⌘ Enterで確定します。確定後は四隅の□で枠の横幅を調整できます。',dimension:'始点から終点へドラッグして、両端にバーのある寸法線を描きます。Shiftで水平・垂直・45°にそろいます。',line:'始点から終点へドラッグして破線を描きます。Shiftで角度をそろえられます。',ellipse:'ドラッグして囲みを描きます。Shiftを押すと正円になります。',rect:'ドラッグして四角を描きます。Shiftを押すと正方形になります。',eraser:'消したい書き込みをクリックまたはドラッグ。元のPDFは消えません。'};
 function update(){
  document.body.classList.toggle('has-document',!!state.pdf);
  const loaded=!!state.pdf,o=selected();
  document.querySelectorAll('[data-tool]').forEach(b=>{b.classList.toggle('active',b.dataset.tool===state.tool);b.setAttribute('aria-pressed',String(b.dataset.tool===state.tool));b.disabled=state.busy;});
  document.querySelectorAll('[data-color]').forEach(b=>{b.classList.toggle('active',b.dataset.color===state.color);b.setAttribute('aria-pressed',String(b.dataset.color===state.color));b.disabled=state.busy;});
  for(const id of ['savePdf','saveProject','zoomIn','zoomOut','fit'])$(id).disabled=!loaded||state.busy;
- for(const id of ['openPdf','welcomeOpen','demo','openProject','dashed','fontSize','textWidth','rotation','sweep','cw','ccw','editText','duplicate','delete'])$(id).disabled=state.busy;
+ for(const id of ['openPdf','welcomeOpen','demo','openProject','fontSize','textWidth','rotation','sweep','cw','ccw','editText','duplicate','delete'])$(id).disabled=state.busy;
  $('undo').disabled=state.historyIndex===0||state.busy;$('redo').disabled=state.historyIndex>=state.history.length-1||state.busy;
  $('prevPage').disabled=!loaded||!state.page||state.busy;$('nextPage').disabled=!loaded||state.page===state.pdf.numPages-1||state.busy;
  $('pageLabel').textContent=loaded?`${state.page+1} / ${state.pdf.numPages}`:'— / —';$('pageCount').textContent=loaded?`${state.pdf.numPages}ページ`:'';
  $('momentOptions').hidden=state.tool!=='moment'&&o?.type!=='moment';$('textOptions').hidden=state.tool!=='text'&&o?.type!=='text';$('selectedActions').hidden=!o;$('editText').hidden=o?.type!=='text';
  $('fontValue').textContent=Number(state.fontSize.toFixed(1));$('textWidthValue').textContent=Math.round(state.textWidth);$('rotationValue').textContent=`${state.rotation}°`;
- for(const [key,id]of [['fontSize','fontSize'],['textWidth','textWidth'],['sweep','sweep'],['rotation','rotation']])$(id).value=state[key];$('dashed').checked=state.dashed;
+ for(const [key,id]of [['fontSize','fontSize'],['textWidth','textWidth'],['sweep','sweep'],['rotation','rotation']])$(id).value=state[key];
  $('cw').classList.toggle('chosen',state.clockwise);$('cw').setAttribute('aria-pressed',state.clockwise);$('ccw').classList.toggle('chosen',!state.clockwise);$('ccw').setAttribute('aria-pressed',!state.clockwise);
  $('toolHint').textContent=loaded?hints[state.tool]:'課題PDFを選択してください。元のPDFは変更されません。';
  $('saveStatus').textContent=loaded?(inlineEditor?'文字を入力中':signature()===state.saved?'保存済み':'未保存の編集あり'):'端末内で編集';
  ink.style.cursor=state.tool==='select'?'default':state.tool==='text'?'text':state.tool==='eraser'?'url("./eraser-cursor.svg") 6 25, crosshair':'crosshair';
 }
-function adopt(o){state.selected=o.id;state.color=o.color;state.width=2.4;state.dashed=!!o.dashed;if(o.type==='moment'){state.clockwise=o.clockwise;state.sweep=o.sweep;state.rotation=Math.round(o.angle*180/Math.PI);}if(o.type==='text'){state.fontSize=o.fontSize;state.textWidth=o.textWidth;}update();}
+function adopt(o){state.selected=o.id;state.color=o.color;state.width=2.4;if(o.type==='moment'){state.clockwise=o.clockwise;state.sweep=o.sweep;state.rotation=Math.round(o.angle*180/Math.PI);}if(o.type==='text'){state.fontSize=o.fontSize;state.textWidth=o.textWidth;}update();}
 function selectionFrame(o){
  const b=frameBounds(o,ctx),pad=3/state.zoom,w=Math.max(b.w+2*pad,24/state.zoom),h=Math.max(b.h+2*pad,24/state.zoom);
  return{x:b.x+b.w/2-w/2,y:b.y+b.h/2-h/2,w,h};
@@ -140,7 +140,7 @@ ink.addEventListener('pointerdown',event=>{
   const target=topHit(p);if(target){adopt(target);state.gesture={kind:'move',start:p,original:structuredClone(target),id:target.id,pointer:event.pointerId};}else{state.selected=null;update();paint();}return;
  }
  if(state.tool==='eraser'){state.gesture={kind:'erase',pointer:event.pointerId};const o=topHit(p);if(o)state.annotations[state.page]=annotations().filter(x=>x.id!==o.id);state.selected=null;paint();return;}
- const common={id:crypto.randomUUID(),type:state.tool,color:state.color,width:state.width,dashed:state.dashed};
+ const common={id:crypto.randomUUID(),type:state.tool,color:state.color,width:state.width,dashed:state.tool==='line'};
  state.draft=state.tool==='pen'?{...common,points:[p]}:state.tool==='moment'?{...common,x:p.x,y:p.y,r:2,angle:state.rotation*Math.PI/180,sweep:state.sweep,clockwise:state.clockwise}:{...common,x1:p.x,y1:p.y,x2:p.x,y2:p.y};state.gesture={kind:'draw',start:p,pointer:event.pointerId};paint();
 });
 ink.addEventListener('pointermove',event=>{
@@ -163,7 +163,7 @@ ink.addEventListener('dblclick',event=>{if(state.tool!=='select'||state.busy)ret
 $('editText').onclick=()=>{if(selected()?.type==='text')editText(selected());};
 function property(key,value){if(state.busy)return;state[key]=value;const o=selected();if(o){if(key==='rotation'&&o.type==='moment')o.angle=value*Math.PI/180;else if(key in o)o[key]=value;paint();}update();}
 for(const [key,id]of [['fontSize','fontSize'],['textWidth','textWidth'],['rotation','rotation']]){$(id).oninput=e=>property(key,Number(e.target.value));$(id).onchange=()=>{if(selected())pushHistory();};}
-$('sweep').onchange=e=>{property('sweep',Number(e.target.value));if(selected())pushHistory();};$('dashed').onchange=e=>{property('dashed',e.target.checked);if(selected())pushHistory();};
+$('sweep').onchange=e=>{property('sweep',Number(e.target.value));if(selected())pushHistory();};
 for(const [id,value]of [['cw',true],['ccw',false]])$(id).onclick=()=>{property('clockwise',value);if(selected())pushHistory();};
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{property('color',b.dataset.color);if(selected())pushHistory();});
 function removeSelected(){if(!selected()||state.busy)return;state.annotations[state.page]=annotations().filter(o=>o.id!==state.selected);state.selected=null;pushHistory();paint();}
