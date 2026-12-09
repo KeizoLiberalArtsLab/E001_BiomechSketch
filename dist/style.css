@@ -34,3 +34,4 @@ html{touch-action:pan-x pan-y}.paper,.canvas-area{touch-action:none}
  .tool-labels-hidden .sidebar{max-height:30dvh}
  .tool-labels-hidden.tool-settings-open .sidebar{max-height:45dvh}
 }
+.topbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto}.identity{min-width:0}.university-logo{display:block;width:clamp(110px,14vw,160px);height:auto;max-width:100%;grid-column:3;grid-row:1}@media(max-width:720px){.topbar{grid-template-columns:minmax(0,1fr) auto;align-items:center}.university-logo{grid-column:2;grid-row:1}.header-actions{grid-column:1/-1;grid-row:2;flex-wrap:wrap}.identity strong{overflow-wrap:anywhere}}
